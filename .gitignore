@@ -1,0 +1,9 @@
+dist/
+downloads/
+.venv/
+__pycache__/
+*.pyc
+playwright-report/
+test-results/
+dataSummaryInclined22*.csv
+local-catalogues/
