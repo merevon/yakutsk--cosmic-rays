@@ -33,3 +33,15 @@ Telescope-level reconstruction, uptime-weighted exposure and confirmation of obs
 - [Li & Ma, Astrophysical Journal 272 (1983), 317, equation 17](https://doi.org/10.1086/161295)
 - [HEALPix: equal-area spherical pixelization](https://healpix.sourceforge.io/)
 - [Auger first harmonic in right ascension, Science 357 (2017)](https://doi.org/10.1126/science.aan4338)
+
+## Statistical robustness checks
+
+- The shared demo has 2,800 synthetic events. Independent Python and JavaScript implementations agree to numerical tolerance 10⁻¹⁰ on selection, both harmonics, uncertainty bounds, all 77 cut summaries and the temporal diagnostics. Astropy audits the Galactic transformation for local catalogues in Python.
+- The E > 8 EeV, θ ≤ 60° demo subset has 243 events. Its first harmonic gives 10.43784%, 89.96540°, nominal p = 0.515890. The second gives 15.13401%, 105.93382°, nominal p = 0.248725. Both confidence regions include the origin. These are sample outputs of synthetic data.
+- The experiment catalogue was unavailable for this development pass. Event-count and observed harmonic comparisons require the catalogue. The optional CLI reference-targets input keeps those checks separate from the calculation.
+- In the committed PCG64 benchmark, seven scenarios at N = 288 use 100,000 signal and 100,000 isotropic draws per amplitude. At A = 20% and test level .05, detection power was 56.545%, with a 95% Wilson interval of approximately 56.24–56.85%. Under the same null ensemble false detections were 5.072%. Independent trials at A = 0 gave 5.057% in the signal generator and 4.949% in its separate null generator.
+- The coefficient-ellipse envelope at N = 288 covered the injected vector in 95.52–95.76% of trials across A from 0 to 30%, with amplitude upper-limit coverage of 99.77–100%. The wider coverage of the upper endpoint follows from projection and the boundary at zero. The N = 10 bounded-variable fallback covered all tested vectors at A = .20 and produced a wide interval.
+- The overlap test calibrates one isotropic angle per event shared by every applicable cut. A local empirical p-value at the selected minimum and the corresponding global p-value use the same observed statistic. Other families can have different selected maxima.
+- Eight clean Jupyter notebooks execute against synthetic data in CI. The browser test checks catalogue privacy, worker cancellation, plot exports, internationalized views, filters, and desktop/mobile navigation under a GitHub Pages-style subpath.
+
+[Statistical methods](STATISTICAL-METHODS.md) · [Data schema](DATA-SCHEMA.md) · [References](REFERENCES.md)

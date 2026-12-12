@@ -5,5 +5,11 @@ __pycache__/
 *.pyc
 playwright-report/
 test-results/
-dataSummaryInclined22*.csv
 local-catalogues/
+local-results/
+supervisor_handoff/
+supervisor_handoff.zip
+*.csv
+*.ipynb
+!notebooks/*.ipynb
+.ipynb_checkpoints/

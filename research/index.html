@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Statistical robustness of cosmic-ray anisotropy measurements with the Yakutsk Extensive Air Shower Array.">
+  <title>Yakutsk Statistical Anisotropy</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="research.css">
+  <script type="module" src="../src/research/app.mjs"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="brand" href="../"><span class="brand-symbol" aria-hidden="true">∿</span><span>YAKUTSK</span></a>
+      <nav class="lab-links" aria-label="Portfolio">
+        <a href="../#particle" data-ru="Симулятор частиц">Particle Simulator</a>
+        <a href="../#sky" data-ru="Карты неба">Sky Explorer</a>
+        <a href="../#sensitivity" data-ru="Карта чувствительности">Sensitivity map</a>
+      </nav>
+      <div class="preferences">
+        <label class="sr-only" for="language-choice" data-ru="Язык">Language</label>
+        <select id="language-choice"><option value="en">English</option><option value="ru">Русский</option></select>
+        <button id="theme-choice" type="button" class="outline" aria-label="Enable dark theme">◐</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell study-shell">
+    <section class="study-heading" id="overview">
+      <div>
+        <h1 data-ru="Анизотропия космических лучей по данным ЯКУШАЛ">Yakutsk Statistical Anisotropy</h1>
+        <p data-ru="Статистическая устойчивость измерений анизотропии на Якутской установке широких атмосферных ливней.">Statistical robustness of cosmic-ray anisotropy measurements with the Yakutsk Extensive Air Shower Array.</p>
+      </div>
+      <a class="accent-button" href="#data" data-ru="Открыть анализ">Open analysis</a>
+    </section>
+    <div class="study-layout">
+      <aside class="study-sidebar">
+        <details id="study-navigation" class="study-navigation" open>
+        <summary data-ru="Разделы исследования">Research sections</summary>
+        <nav class="study-nav" aria-label="Research sections">
+          <a href="#overview" data-ru="Обзор">Overview</a>
+          <a href="#data" data-ru="Данные и отбор">Data Quality &amp; Selection</a>
+          <a href="#harmonics" data-ru="Гармонический анализ">Harmonic Analysis</a>
+          <a href="#energy" data-ru="Зависимость от энергии">Energy Dependence</a>
+          <a href="#zenith" data-ru="Зенитные углы">Zenith Dependence</a>
+          <a href="#temporal" data-ru="Устойчивость во времени">Temporal Stability</a>
+          <a href="#monte-carlo" data-ru="Лаборатория Монте-Карло">Monte Carlo Lab</a>
+          <a href="#systematics" data-ru="Систематические эффекты">Systematic Uncertainties</a>
+          <a href="#results" data-ru="Результаты исследований">Research Results</a>
+          <a href="#methodology" data-ru="Методика">Methodology</a>
+          <a href="#references" data-ru="Литература">References</a>
+          <a href="#about" data-ru="О проекте и исходный код">About &amp; Source Code</a>
+        </nav>
+        </details>
+      </aside>
+
+      <div class="study-content">
+        <section class="study-source card" aria-label="Data source and exports">
+          <div class="study-source-info">
+            <span id="study-provenance" class="study-provenance"></span>
+            <p data-ru="Экспериментальный CSV обрабатывается локально. Экспорт содержит агрегаты.">Experimental CSV files are processed locally. Exports contain aggregate results.</p>
+          </div>
+          <div class="study-actions">
+            <label class="outline file-action" for="study-file" data-ru="Загрузить CSV">Load CSV</label>
+            <input id="study-file" type="file" accept=".csv,text/csv" class="sr-only" aria-label="CSV" aria-describedby="study-file-info">
+            <span class="sr-only" id="study-file-info" data-ru="Локальный каталог в формате CSV">Local CSV catalogue</span>
+            <button type="button" class="outline" id="study-demo" data-ru="Демоданные">Demo data</button>
+            <button type="button" class="outline" id="study-reset" data-ru="Сбросить настройки">Reset settings</button>
+            <button type="button" class="outline" id="result-csv" disabled>CSV</button>
+            <button type="button" class="outline" id="result-json" disabled>JSON</button>
+          </div>
+          <p id="file-status" class="study-status" role="status"></p>
+        </section>
+
+        <section class="study-section" id="data">
+          <h2 data-ru="Качество данных и отбор">Data Quality &amp; Selection</h2>
+          <p class="study-summary" data-ru="Проверьте диапазоны, пропуски и дубликаты перед расчётом гармоники.">Inspect ranges, missing values and duplicates before fitting harmonics.</p>
+          <div class="study-kpis" id="quality-summary"></div>
+          <div class="study-table" id="quality-table"></div>
+          <div class="study-table" id="cut-table"></div>
+          <div class="study-card card">
+            <label for="quality-view" data-ru="Распределение">Distribution</label>
+            <select id="quality-view">
+              <option value="energy" data-ru="Энергия">Energy</option>
+              <option value="zenith" data-ru="Зенитный угол">Zenith angle</option>
+              <option value="years" data-ru="Годы">Calendar years</option>
+              <option value="months" data-ru="Месяцы">Calendar months</option>
+            </select>
+            <div class="study-chart" id="quality-chart"></div>
+          </div>
+          <details class="study-explanation" data-method="data"></details>
+        </section>
+
+        <section class="study-section" id="harmonics">
+          <h2 data-ru="Гармонический анализ">Harmonic Analysis</h2>
+          <form id="study-controls" class="study-card card">
+            <div class="study-fields">
+              <label><span data-ru="Энергия строго выше, ЭэВ">Energy strictly above, EeV</span><input id="study-energy" type="number" min="0" max="1000" step="any" value="8" required></label>
+              <label><span data-ru="Предельный зенитный угол, °">Zenith cut, °</span><input id="study-zenith" type="number" min="0" max="60" step="any" value="60" required></label>
+              <label><span data-ru="Границы интервалов, ЭэВ">Interval lower edges, EeV</span><input id="study-edges" value="2, 4, 8, 16, 32" required></label>
+              <label><span data-ru="Пороги сканирования, ЭэВ">Scan thresholds, EeV</span><input id="study-thresholds" value="2, 4, 6, 8, 10, 12, 16, 20, 32" required></label>
+              <label><span data-ru="Амплитуда для расчёта мощности, %">Power injection amplitude, %</span><input id="study-injection" type="number" min="0" max="100" step="any" value="20" required></label>
+              <label><span data-ru="Уровень значимости">Significance level</span><select id="study-alpha"><option>0.05</option><option>0.01</option><option>0.001</option></select></label>
+              <label><span data-ru="Нулевые испытания на набор отборов">Null trials per scan</span><input id="study-trials" type="number" min="99" max="10000" value="999" required></label>
+              <label><span data-ru="Начальное число генератора">Random seed</span><input id="study-seed" type="number" min="0" max="4294967295" value="20261212" required></label>
+            </div>
+            <div class="study-actions">
+              <button type="submit" class="accent-button" data-ru="Пересчитать анализ">Run catalogue analysis</button>
+              <button type="button" class="outline" id="catalogue-cancel" hidden data-ru="Отменить">Cancel</button>
+              <progress id="catalogue-progress" max="1" value="0" hidden></progress>
+            </div>
+            <p class="study-status" id="catalogue-status" role="status"></p>
+          </form>
+          <div class="study-table" id="harmonic-table"></div>
+          <div class="study-table" id="notebook-table"></div>
+          <div class="study-chart-grid">
+            <div class="study-card card"><div class="study-chart" id="ra-chart"></div></div>
+            <div class="study-card card"><div class="study-chart" id="polar-chart"></div></div>
+          </div>
+          <details class="study-explanation" data-method="harmonics"></details>
+        </section>
+
+        <section class="study-section" id="energy">
+          <h2 data-ru="Зависимость от энергии">Energy Dependence</h2>
+          <div class="study-card card">
+            <div class="study-fields">
+              <label><span data-ru="Режим отбора">Selection mode</span><select id="energy-mode">
+                <option value="interval" data-ru="Независимые интервалы">Disjoint intervals</option>
+                <option value="threshold" data-ru="Накопительные пороги">Cumulative thresholds</option>
+              </select></label>
+              <label><span data-ru="Показатель">Quantity</span><select id="energy-metric">
+                <option value="amplitude" data-ru="Амплитуда">Amplitude</option>
+                <option value="phase" data-ru="Фаза">Phase</option>
+                <option value="p" data-ru="Значение p">p-value</option>
+                <option value="n" data-ru="Число событий">Number of events</option>
+                <option value="power" data-ru="Мощность обнаружения">Detection power</option>
+              </select></label>
+            </div>
+            <div class="study-chart" id="energy-chart"></div>
+          </div>
+          <div class="study-table" id="energy-table"></div>
+          <details class="study-explanation" data-method="energy"></details>
+        </section>
+
+        <section class="study-section" id="zenith">
+          <h2 data-ru="Зависимость от зенитного угла">Zenith Dependence</h2>
+          <div class="study-card card">
+            <label for="grid-metric" data-ru="Показатель на тепловой карте">Heatmap quantity</label>
+            <select id="grid-metric">
+              <option value="n" data-ru="Число событий">Number of events</option>
+              <option value="amplitude" data-ru="Амплитуда">Amplitude</option>
+              <option value="phase" data-ru="Фаза">Phase</option>
+              <option value="p" data-ru="Номинальная значимость">Nominal significance</option>
+              <option value="power" data-ru="Мощность обнаружения">Detection power</option>
+            </select>
+            <div class="study-chart" id="grid-chart"></div>
+            <p class="study-status" id="grid-cell" aria-live="polite"></p>
+          </div>
+          <div class="study-chart-grid">
+            <div class="study-card card"><div class="study-chart" id="zenith-chart"></div></div>
+            <div class="study-card card"><div class="study-chart" id="zenith-phase"></div></div>
+          </div>
+          <div class="study-table" id="zenith-table"></div>
+          <div class="study-table" id="scan-table"></div>
+          <details class="study-explanation" data-method="zenith"></details>
+        </section>
+
+        <section class="study-section" id="temporal">
+          <h2 data-ru="Устойчивость во времени">Temporal Stability</h2>
+          <p class="study-summary" id="date-info"></p>
+          <div class="study-card card">
+            <label for="time-metric" data-ru="Временная диагностика">Time diagnostic</label>
+            <select id="time-metric">
+              <option value="years" data-ru="Число регистраций по годам">Registrations by year</option>
+              <option value="months" data-ru="Число регистраций по месяцам">Registrations by month</option>
+              <option value="periods" data-ru="Энергетические распределения по десятилетиям">Energy distributions by decade</option>
+              <option value="cumulative" data-ru="Накопительная амплитуда">Cumulative amplitude</option>
+              <option value="coefficients" data-ru="Коэффициенты a и b по годам">Yearly coefficients a and b</option>
+              <option value="omitted" data-ru="Исключение одного года">Leave one year out</option>
+              <option value="influence" data-ru="Исключение одного события">Leave one event out</option>
+            </select>
+            <div class="study-chart" id="time-chart"></div>
+          </div>
+          <div class="study-table" id="time-table"></div>
+          <div class="study-kpis" id="event-influence"></div>
+          <details class="study-explanation" data-method="temporal"></details>
+        </section>
+
+        <section class="study-section" id="monte-carlo">
+          <h2 data-ru="Лаборатория Монте-Карло">Monte Carlo Lab</h2>
+          <p class="study-summary model-label" data-ru="Моделирование Монте-Карло">Monte Carlo simulation</p>
+          <form id="mc-controls" class="study-card card">
+            <div class="study-fields">
+              <label><span data-ru="Число событий">Events</span><input id="mc-n" type="number" min="1" max="30000" value="288" list="mc-sizes" required></label>
+              <datalist id="mc-sizes"><option>100</option><option>288</option><option>523</option><option>811</option><option>1000</option><option>2000</option><option>5000</option><option>10000</option><option>30000</option></datalist>
+              <label><span data-ru="Заданная амплитуда, %">Injected amplitude, %</span><input id="mc-injection" type="number" min="0" max="100" step="any" value="20" required></label>
+              <label><span data-ru="Заданная фаза, °">Injected phase, °</span><input id="mc-phase" type="number" min="0" max="360" step="any" value="22" required></label>
+              <label><span data-ru="Уровень значимости">Significance level</span><select id="mc-alpha"><option>0.05</option><option>0.01</option><option>0.001</option></select></label>
+              <label><span data-ru="Испытаний на модель">Trials per model</span><input id="mc-trials" type="number" min="100" max="100000" value="2000" required></label>
+              <label><span data-ru="Начальное число генератора">Random seed</span><input id="mc-seed" type="number" min="0" max="4294967295" value="20261212" required></label>
+            </div>
+            <div class="study-actions">
+              <button type="submit" class="accent-button" data-ru="Выполнить моделирование">Run simulation</button>
+              <button type="button" class="outline" id="monte-carlo-cancel" hidden data-ru="Отменить">Cancel</button>
+              <progress id="monte-carlo-progress" max="1" value="0" hidden></progress>
+            </div>
+            <p class="study-status" id="monte-carlo-status" role="status"></p>
+          </form>
+          <div id="mc-metrics" class="study-kpis"></div>
+          <div class="study-chart-grid">
+            <div class="study-card card"><div class="study-chart" id="mc-null-chart"></div></div>
+            <div class="study-card card"><div class="study-chart" id="mc-size-chart"></div></div>
+          </div>
+          <div class="study-table" id="mc-required"></div>
+          <div class="study-table" id="mc-baseline"></div>
+          <details class="study-explanation" data-method="mc"></details>
+        </section>
+
+        <section class="study-section" id="systematics">
+          <h2 data-ru="Систематические эффекты">Systematic Uncertainties</h2>
+          <p class="study-summary model-label" data-ru="Модельные сценарии регистрации">Modelled detection scenarios</p>
+          <form id="systematics-controls" class="study-card card">
+            <div class="study-fields">
+              <label><span data-ru="Первичных событий на испытание">Input events per trial</span><input id="sys-n" type="number" min="100" max="10000" value="1200" required></label>
+              <label><span data-ru="Истинная амплитуда выше 8 ЭэВ, %">True amplitude above 8 EeV, %</span><input id="sys-a" type="number" min="0" max="100" step="any" value="0" required></label>
+              <label><span data-ru="Средний порог, ЭэВ">Baseline cut, EeV</span><input id="sys-threshold" type="number" min="2" max="32" step="any" value="4" required></label>
+              <label><span data-ru="Модуляция экспозиции по α, %">RA exposure modulation, %</span><input id="sys-exposure" type="number" min="0" max="90" value="18" required></label>
+              <label><span data-ru="Сезонная модуляция, %">Seasonal rate amplitude, %</span><input id="sys-season" type="number" min="0" max="90" value="50" required></label>
+              <label><span data-ru="Сдвиг порога, %">Threshold shift, %</span><input id="sys-cut" type="number" min="-50" max="100" value="15" required></label>
+              <label><span data-ru="Разброс ln E, %">Log-energy scatter, %</span><input id="sys-energy" type="number" min="0" max="100" value="15" required></label>
+              <label><span data-ru="Разброс направления по α, °">RA angular scatter, °</span><input id="sys-direction" type="number" min="0" max="90" value="8" required></label>
+              <label><span data-ru="Добавленных экстремальных событий">Injected extreme events</span><input id="sys-tail" type="number" min="0" max="30" value="3" required></label>
+              <label><span data-ru="Испытаний">Trials</span><input id="sys-trials" type="number" min="20" max="2000" value="300" required></label>
+              <label><span data-ru="Начальное число генератора">Random seed</span><input id="sys-seed" type="number" min="0" max="4294967295" value="20261212" required></label>
+            </div>
+            <div class="study-actions">
+              <button type="submit" class="accent-button" data-ru="Рассчитать эффекты">Run systematic scenarios</button>
+              <button type="button" class="outline" id="systematics-cancel" hidden data-ru="Отменить">Cancel</button>
+              <progress id="systematics-progress" max="1" value="0" hidden></progress>
+            </div>
+            <p class="study-status" id="systematics-status" role="status"></p>
+          </form>
+          <div class="study-card card"><div class="study-chart" id="systematics-chart"></div></div>
+          <div class="study-table" id="systematics-table"></div>
+          <details class="study-explanation" data-method="systematics"></details>
+        </section>
+
+        <section class="study-section" id="results">
+          <h2 data-ru="Результаты исследований">Research Results</h2>
+          <p class="study-summary" id="results-summary"></p>
+          <p class="study-summary" id="results-model"></p>
+          <p class="study-summary" data-ru="Для физической интерпретации нужны интервалы работы, пороги и калибровки установки по периодам наблюдений.">Physical interpretation requires detector live time, trigger thresholds and calibrations by observation period.</p>
+        </section>
+
+        <section class="study-section" id="methodology">
+          <h2 data-ru="Методика">Methodology</h2>
+          <p class="study-summary" data-ru="Геометрическая экспозиция Соммерса описывает зависимость от склонения при равномерной работе по звёздному времени. Временная экспозиция детектора требует журналов и калибровки.">Sommers geometric exposure describes declination acceptance under uniform sidereal coverage. Detector time exposure requires logs and calibration.</p>
+          <div class="study-actions">
+            <a href="../docs/STATISTICAL-METHODS.md" data-ru="Формулы и алгоритмы">Equations and algorithms</a>
+            <a href="../docs/DATA-SCHEMA.md" data-ru="Схема каталога">Catalogue schema</a>
+            <a href="../docs/SCIENTIFIC-VALIDATION.md" data-ru="Научная проверка">Scientific validation</a>
+          </div>
+        </section>
+
+        <section class="study-section" id="references">
+          <h2 data-ru="Литература">References</h2>
+          <ul class="study-reference-list">
+            <li><a href="https://opendata.auger.org/analysis.php">Pierre Auger Observatory Open Data</a></li>
+            <li><a href="https://arxiv.org/abs/1709.07321">The Pierre Auger Collaboration (2017), Observation of a Large-scale Anisotropy</a></li>
+            <li><a href="https://arxiv.org/abs/1305.5401">Deligny and Salamida (2013), Harmonic Analysis and Shuffling Technique</a></li>
+            <li><a href="https://arxiv.org/abs/1106.2651">Bonino et al. (2011), The East–West Method</a></li>
+            <li><a href="https://arxiv.org/abs/0903.0532">Yakutsk array (2009), Exploring Arrival Directions of UHECRs</a></li>
+            <li><a href="https://arxiv.org/abs/2409.10880">Yakutsk array (2024), Estimation of the Composition of Ultra-high Energy Cosmic Rays</a></li>
+            <li><a href="https://arxiv.org/abs/astro-ph/0004016">Sommers (2001), Cosmic Ray Anisotropy Analysis with a Full-Sky Observatory</a></li>
+            <li><a href="../docs/REFERENCES.md" data-ru="Список источников и их применение">Source list and methods used</a></li>
+          </ul>
+        </section>
+
+        <section class="study-section" id="about">
+          <h2 data-ru="О проекте и исходный код">About &amp; Source Code</h2>
+          <p class="study-summary" data-ru="Валентин В. Эверстов, магистрант теоретической физики СВФУ, Якутск. Работа выполняется в ИКФИА СО РАН под руководством Л. Т. Ксенофонтова.">Valentin V. Everstov, MSc student in theoretical physics at North-Eastern Federal University, Yakutsk. This research is conducted at the Yu. G. Shafer Institute of Cosmophysical Research and Aeronomy, SB RAS, under the supervision of L. T. Ksenofontov.</p>
+          <div class="study-actions">
+            <a href="https://github.com/merevon/yakutsk--cosmic-rays" data-ru="Репозиторий GitHub">GitHub repository</a>
+            <a href="../docs/README.md">README (EN)</a><a href="../docs/README_RU.md">README (RU)</a>
+            <a href="../docs/PROJECT-ROADMAP.md" data-ru="План развития">Research roadmap</a>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

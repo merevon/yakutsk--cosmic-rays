@@ -4,21 +4,31 @@ import {wrapDegrees} from '../sky/coordinates.mjs';
 const radians = Math.PI / 180;
 const turn = 2 * Math.PI;
 
-export function rayleigh(angles) {
+export function harmonic(angles, order = 1) {
   const n = angles.length;
-  if (!n) return {n, amplitude: null, phase: null, p: null, z: null};
   let c = 0;
   let s = 0;
   for (const angle of angles) {
-    c += Math.cos(angle * radians);
-    s += Math.sin(angle * radians);
+    c += Math.cos(order * angle * radians);
+    s += Math.sin(order * angle * radians);
   }
+  return harmonicFromSums(n, c, s, order);
+}
+
+export function harmonicFromSums(n, c, s, order = 1) {
+  if (!n) return {n, a: null, b: null, amplitude: null, phase: null, p: null, z: null};
   const amplitude = 2 * Math.hypot(c, s) / n;
   const z = (c * c + s * s) / n;
   return {
-    n, amplitude, phase: amplitude < 1e-14 ? null : wrapDegrees(Math.atan2(s, c) / radians),
+    n, a: 2 * c / n, b: 2 * s / n, amplitude,
+    phase: amplitude < 1e-14 ? null : wrapDegrees(Math.atan2(s, c) / radians) / order,
     p: Math.exp(-z), z,
   };
+}
+
+export function rayleigh(angles) {
+  const {n, amplitude, phase, p, z} = harmonic(angles);
+  return {n, amplitude, phase, p, z};
 }
 
 /** Large-N approximation: chi-square(2, nA²/2) survival at -2 ln(alpha). */
@@ -40,17 +50,27 @@ export function approximatePower(size, amplitude, alpha = 0.05) {
   return Math.min(1, survival);
 }
 
-function powerStatistic(n, amplitude, random) {
+export function sampleAngle(amplitude, random) {
+  let angle;
+  do {
+    angle = turn * random();
+  } while (amplitude && (1 + amplitude) * random() >= 1 + amplitude * Math.cos(angle));
+  return angle;
+}
+
+export function sampleSums(n, amplitude, random) {
   let c = 0;
   let s = 0;
   for (let i = 0; i < n; i++) {
-    let angle;
-    do {
-      angle = turn * random();
-    } while (amplitude && (1 + amplitude) * random() >= 1 + amplitude * Math.cos(angle));
+    const angle = sampleAngle(amplitude, random);
     c += Math.cos(angle);
     s += Math.sin(angle);
   }
+  return [c, s];
+}
+
+function powerStatistic(n, amplitude, random) {
+  const [c, s] = sampleSums(n, amplitude, random);
   return (c * c + s * s) / n;
 }
 

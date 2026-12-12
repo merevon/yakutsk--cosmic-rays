@@ -18,3 +18,7 @@ Keep the portfolio as the entry point. Promote a module to its own repository wh
 3. Build **Air Shower Reconstruction Lab** from synthetic station-level fixtures and a geometry-only baseline. Connect the simulator after validating their shared data contract.
 4. Add calibrated propagation and source association as separate studies, with stated validity ranges and publication-quality comparisons.
 5. Publish the space-weather dashboard as a separate time-series project after checking each source's licence, allowed refresh rate and attribution.
+
+## Statistical robustness line
+
+The research page now supports catalogue quality, two harmonics, energy and zenith scans, time stability and modelled detector perturbations. The experimental next step is to agree the exact catalogue revision and reproduce the notebook cuts from event rows. Document the event-time scale, observatory longitude, calendar conventions, angle epoch, run live time, trigger changes, energy and direction calibration, and array configuration by epoch. Once these inputs are validated, define a weighted exposure and simulate its null. A blinded protocol can specify cut families and independent control periods before reading the experimental results.
