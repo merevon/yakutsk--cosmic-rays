@@ -278,6 +278,35 @@ def research_desktop(page, url):
     assert not errors, errors
 
 
+def guide(page, url):
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url, wait_until="networkidle")
+    page.locator(".intro-actions a[href='guide/']").click()
+    page.wait_for_url(url + "guide/")
+    page.wait_for_function("!document.querySelector('#lesson-amplitude').disabled")
+    assert page.locator("h1").inner_text() == "How it works"
+    assert "57.05%" in page.locator("#lesson-result").inner_text()
+    page.locator("#lesson-amplitude").select_option(label="0")
+    assert "False-positive rate" in page.locator("#lesson-result").inner_text()
+    page.locator("#language-choice").select_option("ru")
+    assert page.locator("h1").inner_text() == "Как это работает"
+    assert "ложных срабатываний" in page.locator("#lesson-result").inner_text()
+    page.locator("#lesson-size").select_option(label="523")
+    page.locator("#lesson-amplitude").select_option(label="20")
+    assert "83,82%" in page.locator("#lesson-result").inner_text()
+    page.locator("#theme-choice").click()
+    assert page.locator("html").get_attribute("data-theme") == "dark"
+    page.locator(".guide-nav a[href='#particle']").click()
+    assert page.evaluate("location.hash") == "#particle"
+    page.locator("#particle details summary").click()
+    assert page.locator("#particle details").get_attribute("open") is not None
+    assert page.evaluate("document.documentElement.scrollWidth === window.innerWidth")
+    for path in ("docs/HOW-IT-WORKS.md", "docs/HOW-IT-WORKS_RU.md", "guide/lesson.mjs"):
+        assert page.request.get(url + path).ok
+    assert not errors, errors
+
+
 with tempfile.TemporaryDirectory() as temporary:
     browser_root = Path(temporary)
     (browser_root / "yakutsk-portfolio").symlink_to(root / "dist", target_is_directory=True)
@@ -309,6 +338,7 @@ with tempfile.TemporaryDirectory() as temporary:
                     mobile.evaluate("window.scrollTo(0,0)")
                     mobile.screenshot(path=str(Path(screenshots) / "mobile.png"))
                 research_desktop(browser.new_page(viewport={"width": 1440, "height": 1000}, accept_downloads=True), url)
+                guide(browser.new_page(viewport={"width": 390, "height": 844}), url)
                 mobile.goto(url + "research/?lang=ru", wait_until="networkidle")
                 mobile.locator("#scan-table").wait_for(state="visible")
                 assert mobile.locator("html").get_attribute("lang") == "ru"

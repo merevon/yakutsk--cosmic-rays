@@ -10,6 +10,7 @@ await mkdir(output);
 
 const publicFiles = [
   'index.html', 'styles.css', '.nojekyll',
+  'guide/index.html', 'guide/guide.css', 'guide/lesson.mjs', 'docs/HOW-IT-WORKS.md', 'docs/HOW-IT-WORKS_RU.md',
   'src/app.mjs', 'src/heatmap.mjs', 'src/power-model.mjs', 'src/random.mjs',
   'src/ui/preferences.mjs', 'src/ui/translations.mjs',
   'src/sky/coordinates.mjs', 'src/sky/panels.mjs', 'src/sky/sample.mjs',
