@@ -2,6 +2,8 @@
 
 An independent bilingual scientific web application for ultra-high-energy cosmic-ray propagation, extensive air showers and anisotropy at the Yakutsk Extensive Air Shower Array.
 
+New to the project? [Read the guide from physics to code](docs/HOW-IT-WORKS.md) or [open the interactive walkthrough](https://merevon.github.io/yakutsk--cosmic-rays/guide/).
+
 ## What is available
 
 - **Overview** introduces the laboratory and its data sources.

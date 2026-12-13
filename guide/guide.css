@@ -1,0 +1,35 @@
+.guide { padding-bottom: 72px; }
+.guide-header { max-width: 760px; padding: 38px 0 30px; }
+.guide-header h1 { margin-top: 12px; font-size: clamp(36px, 6vw, 64px); line-height: 1.05; letter-spacing: -.05em; }
+.guide-header p { margin-top: 12px; color: var(--muted); font-size: clamp(15px, 2vw, 18px); }
+.guide-layout { display: grid; grid-template-columns: minmax(170px, 210px) minmax(0, 780px); gap: 34px; border-top: 1px solid var(--line); padding-top: 24px; }
+.guide-sidebar { position: sticky; top: 79px; align-self: start; }
+.guide-nav { display: grid; justify-content: stretch; gap: 6px; border-left: 1px solid var(--line); padding-left: 12px; white-space: normal; }
+.guide-nav a { padding-block: 4px; font-size: 13px; }
+.guide-content section { scroll-margin-top: 76px; margin-bottom: 36px; }
+.guide-content h2 { font-size: clamp(24px, 3.4vw, 36px); line-height: 1.15; letter-spacing: -.03em; margin-bottom: 10px; }
+.guide-content h3 { font-size: 19px; margin-block: 15px 4px; }
+.guide-content p, .guide-content li, .guide-content dd { margin: 0 0 11px; }
+.guide-content ol, .guide-content ul { padding-left: 22px; }
+.guide-equation { background: var(--accent-bg); border-left: 3px solid var(--accent); border-radius: 0 7px 7px 0; padding: 10px 12px; font-family: system-ui, sans-serif; font-variant-numeric: tabular-nums; line-height: 1.65; overflow-wrap: anywhere; }
+.guide-content details { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 13px; }
+.guide-content summary { cursor: pointer; font-weight: 650; }
+.guide-content details p:first-of-type { margin-top: 8px; }
+.guide-figures dt { font-weight: 700; }
+.guide-code span { display: block; font-weight: 650; }
+.guide-links { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.lesson { margin: 15px 0; padding: 14px; }
+.lesson h3 { margin-top: 0; }
+.lesson figcaption p { font-size: 14px; color: var(--muted); }
+.lesson-inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.lesson-inputs label { font-size: 13px; font-weight: 650; }
+.lesson-inputs select { display: block; width: 100%; margin-top: 3px; padding: 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--page); color: var(--text); }
+#lesson-map { width: 100%; height: clamp(245px, 43vw, 360px); display: block; }
+.lesson .color-key { margin: 0 auto 9px; color: var(--muted); font-size: 12px; }
+#lesson-result { font-weight: 650; color: var(--accent); }
+@media (max-width: 760px) {
+  .guide-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .guide-sidebar { position: static; }
+  .guide-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .guide-header { padding-top: 24px; }
+}

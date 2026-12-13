@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Read the physics, statistics and implementation behind Yakutsk Cosmic Rays.">
+  <link rel="icon" href="data:,">
+  <title>How it works · Yakutsk Cosmic Rays</title>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="guide.css">
+  <script type="module" src="lesson.mjs"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="brand" href="../"><span class="brand-symbol" aria-hidden="true">∿</span><span>YAKUTSK</span></a>
+      <div class="preferences">
+        <label class="sr-only" for="language-choice" data-ru="Язык">Language</label>
+        <select id="language-choice"><option value="en">English</option><option value="ru">Русский</option></select>
+        <button id="theme-choice" type="button" class="outline" aria-label="Enable dark theme">◐</button>
+      </div>
+    </div>
+  </header>
+  <main class="shell guide">
+    <header class="guide-header">
+      <a href="../" data-ru="← На главную">← Home</a>
+      <h1 data-ru="Как это работает">How it works</h1>
+      <p data-ru="Начните с карты чувствительности Рэлея. Руководство показывает, как из направлений прихода получают статистические оценки и графики и где находятся расчёты в коде.">Start with the Rayleigh sensitivity map. See how the code turns arrival directions into statistical estimates and figures.</p>
+    </header>
+    <div class="guide-layout">
+      <aside class="guide-sidebar">
+        <nav class="guide-nav" aria-label="Guide contents">
+          <a href="#sensitivity" data-ru="Карта чувствительности">Sensitivity map</a>
+          <a href="#harmonics" data-ru="Формулы Рэлея">Rayleigh equations</a>
+          <a href="#monte-carlo" data-ru="Монте-Карло и цвет карты">Monte Carlo and map colors</a>
+          <a href="#sky-maps" data-ru="Карты неба">Sky maps</a>
+          <a href="#particle" data-ru="Симулятор частиц">Particle simulator</a>
+          <a href="#research" data-ru="Другие графики исследования">Research figures</a>
+          <a href="#implementation" data-ru="Код и воспроизведение">Code and reproduction</a>
+        </nav>
+      </aside>
+
+      <article class="guide-content">
+        <section id="sensitivity">
+          <h2 data-ru="Что показывает карта чувствительности">What the sensitivity map shows</h2>
+          <p data-ru="Представьте, что распределение космических лучей по прямому восхождению слегка модулировано: с одной стороны неба событий больше, с противоположной меньше. Карта показывает, как часто тест Рэлея обнаружил бы такую модуляцию при заданном числе событий.">Imagine that cosmic rays show a small modulation in right ascension, with more events on one side and fewer on the opposite side. The map shows how often a Rayleigh test would detect that modulation for a given sample size.</p>
+          <figure class="card lesson" aria-labelledby="lesson-title">
+            <figcaption>
+              <h3 id="lesson-title" data-ru="Прочитайте одну ячейку карты">Read one cell of the map</h3>
+              <p data-ru="По горизонтали заданная амплитуда A, по вертикали число событий N. Цвет показывает вероятность получить p &lt; 0,05. Пунктир отмечает мощность 80%.">The horizontal axis is the injected amplitude A. The vertical axis is the sample size N. Color shows the chance of obtaining p &lt; 0.05. The dashed contour marks 80% power.</p>
+            </figcaption>
+            <div class="lesson-inputs">
+              <label for="lesson-size"><span data-ru="Число событий N">Sample size N</span><select id="lesson-size" disabled></select></label>
+              <label for="lesson-amplitude"><span data-ru="Заданная амплитуда A, %">Injected amplitude A, %</span><select id="lesson-amplitude" disabled></select></label>
+            </div>
+            <canvas id="lesson-map" role="img"></canvas>
+            <div class="color-key" aria-hidden="true"><div class="ramp"></div><span>0%</span><span>50%</span><span>100%</span></div>
+            <p id="lesson-result" role="status" data-ru="Загружается таблица моделирования…">Loading the simulation table…</p>
+            <a href="../#sensitivity" data-ru="Открыть полную карту и скачать CSV">Open the full map and download CSV</a>
+          </figure>
+          <p data-ru="При A = 0 цвет показывает частоту ложных срабатываний. При A &gt; 0 он показывает статистическую мощность теста. Это расчёт для выбранной модели. По одному цвету нельзя определить направление прихода или амплитуду в реальных данных.">At A = 0, the color gives the false-positive rate. At A &gt; 0, it gives the statistical power of the test. The result is conditional on the simulation model. A map color alone cannot determine an arrival direction or the amplitude in observed data.</p>
+        </section>
+
+        <section id="harmonics">
+          <h2 data-ru="От направлений прихода к тесту Рэлея">From arrival directions to the Rayleigh test</h2>
+          <p data-ru="Прямое восхождение α — долгота на небесной сфере. Из каждого угла получается единичный вектор. При равномерном распределении направления векторов в среднем компенсируются. При модуляции их средний вектор указывает в сторону избытка.">Right ascension α is celestial longitude. Each angle defines a unit vector. For a uniform distribution the vectors cancel on average. A modulation shifts the mean vector toward the excess.</p>
+          <p class="guide-equation">a<sub>k</sub> = (2/N) Σ cos(kα<sub>i</sub>)<br>
+            b<sub>k</sub> = (2/N) Σ sin(kα<sub>i</sub>)<br>
+            r<sub>k</sub> = √(a<sub>k</sub>² + b<sub>k</sub>²)<br>
+            φ<sub>k</sub> = atan2(b<sub>k</sub>, a<sub>k</sub>)/k &nbsp; (mod 360°/k)</p>
+          <p data-ru="N — число прошедших отбор событий. В тригонометрии α используется в радианах. При k = 1 получаем один максимум за оборот, при k = 2 — два. rₖ измеряет амплитуду модуляции по α, а φₖ указывает её максимум. При нулевой амплитуде фаза не определена.">N is the number of selected events. Trigonometric functions use α in radians. Order k = 1 has one maximum per turn, while k = 2 has two. The amplitude rₖ measures the strength of the RA modulation and φₖ gives its maximum. Phase is undefined at zero amplitude.</p>
+          <p class="guide-equation">Z<sub>k</sub> = Nr<sub>k</sub>²/4 &nbsp;·&nbsp; p ≈ exp(−Z<sub>k</sub>)</p>
+          <p data-ru="При изотропии и равномерной экспозиции по α дисперсия каждого коэффициента равна 2/N. В пределе большой выборки отсюда следует экспоненциальное распределение Zₖ. Номинальное p — вероятность получить такое же или большее Z при нулевой модели. Для слабой гармоники фаза может оставаться неопределённой даже при ненулевой оценке амплитуды.">Under isotropy and uniform RA exposure, each coefficient has variance 2/N. In the large-sample limit this gives an exponential distribution for Zₖ. The nominal p-value is the null probability of obtaining at least the observed Z. The phase can remain poorly constrained when the fitted amplitude is small.</p>
+          <details>
+            <summary data-ru="Как учитываются погрешности и перебор отборов">How uncertainty and scan trials are handled</summary>
+            <p data-ru="Для N ≥ 30 круг радиуса q = √[χ²₂(0,95) λmax(S)/N] охватывает совместную область коэффициентов. S — выборочная ковариация векторов (2 cos(kα), 2 sin(kα)). Границы амплитуды получаются как max(0, r−q) и min(2, r+q). При N &lt; 30 используется консервативная граница Хёффдинга.">For N ≥ 30, the circle of radius q = √[χ²₂(.95) λmax(S)/N] encloses the joint coefficient region. S is the sample covariance of (2 cos(kα), 2 sin(kα)). The amplitude bounds are max(0, r−q) and min(2, r+q). With N &lt; 30, the calculation uses a conservative Hoeffding bound.</p>
+            <p data-ru="Эмпирическое p = (m+1)/(M+1), где m — число превышений за M нулевых испытаний. При сканировании в каждом испытании моделируется одно α на событие. Оно используется во всех отборах, куда событие входит. С наблюдением сравнивается максимальное Z за весь скан.">The empirical p-value is (m+1)/(M+1), with m exceedances in M null trials. During a scan, each trial draws one α per event and reuses it across every applicable cut. The maximum Z across the scan is compared with the observation.</p>
+          </details>
+        </section>
+
+        <section id="monte-carlo">
+          <h2 data-ru="Как Монте-Карло превращается в цвет">How Monte Carlo becomes a color</h2>
+          <p class="guide-equation">f(α) = [1 + A cos(α − α<sub>0</sub>)] / (2π), &nbsp; 0 ≤ A ≤ 1</p>
+          <ol>
+            <li data-ru="Задаём амплитуду A. Для каждой реализации принимаем или отбрасываем равномерно предложенные углы так, чтобы получить эту плотность. В готовой карте фаза α₀ фиксирована. Поворот всех углов меняет фазу, длина среднего вектора сохраняется.">Set A. In each trial, accept or reject uniformly proposed angles to obtain this density. The published grid fixes α₀. Rotating all angles changes the phase and preserves the length of the mean vector.</li>
+            <li data-ru="Для каждого размера N вычисляем r, Z и проверяем p &lt; 0,05. В генераторе выборки разных размеров берутся как префиксы одной реализации, поэтому строки карты статистически связаны.">For each N, compute r and Z and check p &lt; 0.05. The generator uses prefixes of the same simulated sample, so estimates across rows are correlated.</li>
+            <li data-ru="Число срабатываний K делим на число испытаний M. Оценка мощности P̂ = K/M, стандартная ошибка Монте-Карло √[P̂(1−P̂)/M]. В таблице сохранены сами расчётные значения.">Divide the number of detections K by the number of trials M. Estimated power is P̂ = K/M and the Monte Carlo standard error is √[P̂(1−P̂)/M]. The table stores the simulated values.</li>
+            <li data-ru="На Canvas каждая клетка получает цвет по P̂. Контур 80% проводится по первым пересечениям этого уровня с линейной интерполяцией между соседними амплитудами. Интерполяция нужна для контура. Цвет клетки берётся из таблицы.">On the canvas, every cell is colored by P̂. The 80% contour follows the first crossing of that level, interpolating linearly between adjacent amplitudes. Cell colors use the stored table.</li>
+          </ol>
+          <p data-ru="Аналитическая оценка в лаборатории использует выживаемость нецентрального χ²₂ при λ = NA²/2 и пороге −2 ln(q), где q — уровень значимости. Это приближение с постоянной ковариацией коэффициентов.">The laboratory's analytic estimate uses the survival function of noncentral χ²₂ with λ = NA²/2 at −2 ln(q), where q is the significance level. This approximation holds the coefficient covariance fixed.</p>
+        </section>
+
+        <section id="sky-maps">
+          <h2 data-ru="Как строятся карты неба">How the sky maps are drawn</h2>
+          <p data-ru="Сначала применяем энергетический порог и условие θ ≤ 60°. Для формата ноутбука E в ЭэВ равно 10^(sd_energy−18), а θ = arccos(sd_theta). Затем распределяем направления по 3 072 равноплощадным пикселям HEALPix RING при Nside = 16.">First apply the energy cut and θ ≤ 60°. For the notebook format, E in EeV is 10^(sd_energy−18) and θ = arccos(sd_theta). Then assign the directions to 3,072 equal-area HEALPix RING pixels at Nside = 16.</p>
+          <p data-ru="Геометрическая экспозиция Соммерса учитывает широту установки 61,7° и зенитный предел. Для склонения δ и часового угла h вклад проекции пропорционален cos θ = sin λ sin δ + cos λ cos δ cos h. Интегрирование по видимому интервалу даёт:">Sommers geometric exposure uses the site latitude 61.7° and the zenith limit. At declination δ and hour angle h, projected acceptance is proportional to cos θ = sin λ sin δ + cos λ cos δ cos h. Integrating over the visible interval gives the expression below.</p>
+          <p class="guide-equation">ω(δ) ∝ cos λ cos δ sin h<sub>m</sub> + h<sub>m</sub> sin λ sin δ<br>
+            h<sub>m</sub> = arccos[clip((cos θ<sub>max</sub> − sin λ sin δ)/(cos λ cos δ), −1, 1)]</p>
+          <p data-ru="После нормировки весов до единицы суммируем события и веса пикселей внутри углового круга. C — число событий в круге, f — его доля экспозиции, N — число событий во всём отборе. Изотропная модель даёт ожидание Nf.">After normalizing weights to sum to one, sum the counts and weights within an angular cap. C is the count in the cap, f its exposure fraction, and N the selected count across the sky. The isotropic expectation is Nf.</p>
+          <p class="guide-equation"><span data-ru="Относительный поток">Relative flux</span> = C/(Nf)<br>
+            S = sign(C−Nf) √{2[C ln(C/Nf) + (N−C) ln((N−C)/(N(1−f)))]}</p>
+          <p data-ru="S — локальная знаковая значимость Li–Ma. Для пустого слагаемого используется предел 0 ln 0 = 0. Соседние круги перекрываются. Переключение ICRS ↔ Galactic поворачивает сферические векторы. Проекция Хаммера переносит значения на плоскость. Отметка одной модельной частицы берётся из симулятора и не меняет статистику каталога.">S is the local signed Li–Ma significance. Empty terms use the limit 0 ln 0 = 0. Adjacent caps overlap. Switching ICRS ↔ Galactic rotates spherical vectors. The Hammer projection displays the values on a plane. The simulated particle marker comes from the simulator and leaves catalogue statistics untouched.</p>
+          <details>
+            <summary data-ru="Какие координаты получает пиксель на экране">How sky coordinates become screen positions</summary>
+            <p data-ru="Из долготы l и широты β строится вектор (cos β cos l, cos β sin l, sin β). Для преобразования ICRS → Galactic применяется матрица поворота, для обратного — её транспонированная матрица. В формуле Хаммера u = (l−l₀)/2, где l₀ — центральная долгота карты. В проекции сайта долгота увеличивается влево.">Longitude l and latitude β give the vector (cos β cos l, cos β sin l, sin β). A rotation matrix transforms ICRS to Galactic coordinates and its transpose reverses the transformation. In the Hammer formula u = (l−l₀)/2, with map center l₀. Longitude increases leftward on this display.</p>
+            <p class="guide-equation">d = √(1 + cos β cos u)<br>x = −2√2 cos β sin u/d &nbsp;·&nbsp; y = √2 sin β/d</p>
+          </details>
+          <a href="../#catalogue" data-ru="Открыть карты каталога">Open the catalogue maps</a>
+        </section>
+
+        <section id="particle">
+          <h2 data-ru="Что рассчитывает симулятор частиц">What the particle simulator computes</h2>
+          <h3 data-ru="Магнитное отклонение">Magnetic deflection</h3>
+          <p data-ru="Релятивистское ядро отклоняется силой Лоренца. В коде E задана в ЭэВ, B в нГс, а rL ≈ 1,081 E/(ZB) в Мпк. Для участка длины L берётся ℓ = min(L, ℓc), где ℓc — длина когерентности. Дисперсия случайного отклонения по каждой поперечной оси равна Lℓ/(3rL²).">The Lorentz force bends a relativistic nucleus. With E in EeV and B in nG, the model uses rL ≈ 1.081 E/(ZB) in Mpc. For a segment of length L, take ℓ = min(L, ℓc), where ℓc is its coherence length. Each transverse deflection component has variance Lℓ/(3rL²).</p>
+          <p data-ru="Гауссовы угловые приращения интегрируются вдоль пути. Из поперечных координат вычитается линейный дрейф, чтобы путь оканчивался у Земли. График показывает одну поперечную проекцию. При расчётном рассеянии свыше 0,35 рад код выходит из режима малых углов.">Integrate Gaussian angular kicks along the path and subtract a linear transverse drift to make the path reach Earth. The plot displays one transverse projection. The code leaves the small-angle regime when the calculated scattering exceeds 0.35 rad.</p>
+          <h3 data-ru="Атмосфера и ливень">Atmosphere and air shower</h3>
+          <p data-ru="Профиль плотности по высоте берётся из пятислойной атмосферы Линсли. В сферической геометрии глубина X = ∫ρ(h) ds в г/см². Первое взаимодействие выбирается по экспоненциальному закону, X₁ = −Λ ln(1−u), где u равномерно на [0,1).">The five-layer Linsley atmosphere provides the density by altitude. The slant depth is X = ∫ρ(h) ds in g/cm² along a spherical path. The exponential first-interaction depth is X₁ = −Λ ln(1−u), with u uniform on [0,1).</p>
+          <p class="guide-equation">Λ = 48 A<sub>mass</sub><sup>−0.29</sup>(E/10)<sup>−0.045</sup><br>
+            X<sub>max</sub> = X₁ + max[350, 770 + 55 log₁₀(E/10) − 17 ln A<sub>mass</sub>] + 18G<br>
+            P(X) = exp[(X<sub>max</sub> − X₁)(ln q + 1 − q)/72], &nbsp; q = (X−X₁)/(X<sub>max</sub>−X₁)</p>
+          <p data-ru="A_mass — массовое число ядра, G — стандартная нормальная величина, E — в ЭэВ. P — относительный профиль после первого взаимодействия, нормированный к единице в максимуме. На высотном рисунке ветви частиц схематические. Кривая профиля строится по глубине X.">A_mass is the mass number, G is a standard normal variate and E is in EeV. P is a relative profile after the first interaction, normalized to one at its maximum. Branches in the altitude drawing are schematic. The profile curve uses slant depth X.</p>
+          <h3 data-ru="Сигналы станций">Station signals</h3>
+          <p data-ru="Средние электронно-фотонного и мюонного сигналов зависят от площади, cos θ, энергии и расстояния до оси. Поперечные множители равны (1+r/0,27)⁻³·² и (1+r/0,55)⁻²·³⁵ соответственно, r в км. Код разыгрывает счёты Пуассона, при больших средних использует нормальное приближение и сравнивает сумму с порогом.">The electromagnetic and muon means depend on area, cos θ, energy, and distance from the axis. Their lateral factors are (1+r/0.27)⁻³·² and (1+r/0.55)⁻²·³⁵, respectively, with r in km. The code draws Poisson counts, uses a normal approximation at large means and compares the sum to a trigger threshold.</p>
+          <details>
+            <summary data-ru="Средние сигналы и время срабатывания">Mean signals and trigger timing</summary>
+            <p class="guide-equation">m<sub>em</sub> = 19 S cos θ (E/10) P(X) (1+r/0.27)<sup>−3.2</sup><br>
+              m<sub>μ</sub> = 3.2 S cos θ (E/10)<sup>0.90</sup> A<sub>mass</sub><sup>0.10</sup> M(X) (1+r/0.55)<sup>−2.35</sup><br>
+              M(X) = [1 − exp(−(X−X₁)/240)] exp[−max(0, X−850)/1800]<br>
+              t = max(0, [(Δx+4) sin θ + r²/30]/0.299792458)</p>
+            <p data-ru="S — площадь станции в м². X берётся на уровне площадки. Без первого взаимодействия вклад каскада равен нулю. Δx и r заданы в км, время t — в микросекундах. На схеме массива показываются задержки относительно самой ранней модельной станции.">S is the station area in m². X is evaluated at ground level. With no first interaction the shower contribution is zero. Δx and r are in km, and t is in microseconds. The station diagram shows delays relative to the earliest modelled station.</p>
+          </details>
+          <p data-ru="Это модельные коэффициенты для иллюстрации. Для восстановления энергии и состава реальных ливней нужна калибровка станции и детальная модель взаимодействий.">These coefficients are illustrative model inputs. Reconstructing energy or composition from real showers requires detector calibration and a detailed interaction model.</p>
+          <a href="../#particle" data-ru="Открыть симулятор">Open the simulator</a>
+        </section>
+
+        <section id="research">
+          <h2 data-ru="Как читать графики исследовательской лаборатории">How to read the research figures</h2>
+          <dl class="guide-figures">
+            <dt data-ru="Прямое восхождение и гармоники">Right ascension and harmonics</dt>
+            <dd data-ru="Столбцы — числа событий в интервалах по 20°. Кривые — интегралы модели N[1 + Σ(aₖcos kα + bₖsin kα)]/(2π) по тем же интервалам. На полярном графике стрелка (aₖ,bₖ) имеет длину rₖ и угол kφₖ.">Bars count events in 20° bins. Curves integrate the model N[1 + Σ(aₖcos kα + bₖsin kα)]/(2π) over the same bins. The polar arrow (aₖ,bₖ) has length rₖ and angle kφₖ.</dd>
+            <dt data-ru="Энергия и зенит">Energy and zenith</dt>
+            <dd data-ru="Каждая точка или клетка — пересчёт по своему условию на E и θ. Для графика значимости ось показывает −log₁₀ p. Большое значение соответствует малому p. Метка † обозначает N &lt; 30.">Each point or cell recomputes the statistic under its own E and θ cuts. Significance plots use −log₁₀ p, so higher points mean smaller p-values. The † marker indicates N &lt; 30.</dd>
+            <dt data-ru="Время и влияние наблюдений">Time and sensitivity to observations</dt>
+            <dd data-ru="Временные графики используют календарные даты. Для исключения года или события его вклад вычитается из общих сумм синусов и косинусов, затем меняется нормировка N. Календарное число событий зависит от времени работы и отбора.">Calendar dates define the time groups. To omit a year or event, subtract its sine and cosine sums and renormalize by the remaining N. Calendar counts depend on uptime and selection.</dd>
+            <dt data-ru="Монте-Карло и систематика">Monte Carlo and systematics</dt>
+            <dd data-ru="Нулевая гистограмма сравнивается с вероятностями по закону Рэлея в тех же интервалах. Интервалы Уилсона отражают погрешность моделирования. На графике систематики сравниваются средние a₁ и b₁ при изменении модельного приёма, энергии и направления.">The null histogram is compared with Rayleigh probabilities in the same bins. Wilson intervals show simulation precision. The systematics plot compares mean a₁ and b₁ as the model changes acceptance, energy and direction.</dd>
+          </dl>
+          <a href="../research/" data-ru="Открыть исследовательскую лабораторию">Open the research laboratory</a>
+        </section>
+
+        <section id="implementation">
+          <h2 data-ru="От формулы к исходному коду">From equation to source code</h2>
+          <ul class="guide-code">
+            <li><span data-ru="Тест Рэлея и генератор таблицы">Rayleigh test and table generator</span> <a href="../src/lab/rayleigh.mjs">rayleigh.mjs</a> · <a href="../scripts/generate_data.py">generate_data.py</a></li>
+            <li><span data-ru="Таблица, цвет и контур">Grid data, colors and contour</span> <a href="../data/power-map.json">power-map.json</a> · <a href="../src/heatmap.mjs">heatmap.mjs</a></li>
+            <li><span data-ru="Экспозиция, значимость и проекция">Exposure, significance and projection</span> <a href="../src/lab/maps.mjs">maps.mjs</a> · <a href="../src/sky/coordinates.mjs">coordinates.mjs</a> · <a href="../src/lab/map-view.mjs">map-view.mjs</a></li>
+            <li><span data-ru="Физическая модель и рисунки симулятора">Physical model and simulator drawings</span> <a href="../src/particle/model.mjs">model.mjs</a> · <a href="../src/particle/views.mjs">views.mjs</a></li>
+            <li><span data-ru="Исследовательские расчёты и графики">Research calculations and figures</span> <a href="../src/research/statistics.mjs">statistics.mjs</a> · <a href="../src/research/charts.mjs">charts.mjs</a></li>
+            <li><span data-ru="Python, ноутбуки и графики для публикации">Python, notebooks and publication figures</span> <a href="https://github.com/merevon/yakutsk--cosmic-rays/tree/main/analysis">analysis/</a> · <a href="https://github.com/merevon/yakutsk--cosmic-rays/tree/main/notebooks">notebooks/</a> · <a href="https://github.com/merevon/yakutsk--cosmic-rays/blob/main/analysis/figures.py">figures.py</a></li>
+          </ul>
+          <p data-ru="Репозиторий содержит команды, чтобы пересчитать таблицу чувствительности с тем же seed, повторить графики Matplotlib и сравнить Python с браузером. Для расчёта на реальном каталоге используйте локальный CSV. Временная экспозиция требует журнала работы установки.">The repository gives commands to regenerate the sensitivity grid with the original seed, reproduce the Matplotlib figures and compare Python with the browser. Use a local CSV for experimental analysis. Time-dependent exposure requires detector live-time records.</p>
+          <div class="guide-links">
+            <a href="../docs/HOW-IT-WORKS_RU.md">Руководство в репозитории</a>
+            <a href="../docs/HOW-IT-WORKS.md">Repository guide in English</a>
+            <a href="../docs/REFERENCES.md" data-ru="Научные источники">Scientific references</a>
+            <a href="../docs/SCIENTIFIC-VALIDATION.md" data-ru="Независимая проверка">Independent validation</a>
+          </div>
+        </section>
+      </article>
+    </div>
+  </main>
+</body>
+</html>
