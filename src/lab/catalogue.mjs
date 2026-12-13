@@ -48,12 +48,16 @@ function readDelimited(line, delimiter) {
   return fields;
 }
 
-export function parseCatalogue(csv) {
+export function catalogueRows(csv) {
   const rows = csv.replace(/^\uFEFF/, '').trim().split(/\r?\n/).filter(line => line.trim());
   if (rows.length < 2) throw new Error('The catalogue must contain headers and at least one event.');
   const delimiter = rows[0].includes(';') ? ';' : ',';
   const header = readDelimited(rows[0], delimiter).map(field => field.toLowerCase());
   if (new Set(header).size !== header.length) throw new Error('Duplicate CSV headers.');
+  return {header, rows: rows.slice(1).map(line => readDelimited(line, delimiter))};
+}
+
+export function catalogueModel(header) {
   const canonical = ['energy_eev', 'ra_deg', 'dec_deg', 'zenith_deg'];
   const notebook = ['sd_energy', 'sd_ra', 'sd_dec', 'sd_theta'];
   const isNotebook = notebook.every(field => header.includes(field)) && !canonical.every(field => header.includes(field));
@@ -61,24 +65,36 @@ export function parseCatalogue(csv) {
   if (columns.includes(-1)) {
     throw new Error('Expected energy_eev, ra_deg, dec_deg, zenith_deg or sd_energy, sd_ra, sd_dec, sd_theta.');
   }
-  return rows.slice(1).map((line, i) => {
-    const fields = readDelimited(line, delimiter);
-    const values = columns.map(column => fields[column]?.length ? Number(fields[column]) : NaN);
-    const [energyInput, ra, dec, zenithInput] = values;
-    const energy = isNotebook ? 10 ** (energyInput - 18) : energyInput;
-    const zenith = isNotebook ? Math.acos(zenithInput) / radians : zenithInput;
-    if (!values.every(Number.isFinite) || !Number.isFinite(energy) || energy <= 0
-      || !Number.isFinite(zenith) || zenith < 0 || zenith > 180 || Math.abs(dec) > 90) {
-      throw new Error('Invalid energy or angle in CSV row ' + (i + 2) + '.');
-    }
-    return {ra: wrapDegrees(ra), dec, energy, zenith, ...(isNotebook ? {logEnergy: energyInput} : {})};
+  return {isNotebook, columns};
+}
+
+export function decodeEvent(fields, {isNotebook, columns}) {
+  const values = columns.map(column => fields[column]?.length ? Number(fields[column]) : NaN);
+  const [energyInput, ra, dec, zenithInput] = values;
+  const energy = isNotebook ? 10 ** (energyInput - 18) : energyInput;
+  const zenith = isNotebook ? Math.acos(zenithInput) / radians : zenithInput;
+  if (!values.every(Number.isFinite) || !Number.isFinite(energy) || energy <= 0
+    || !Number.isFinite(zenith) || zenith < 0 || zenith > 180 || Math.abs(dec) > 90) return null;
+  return {ra: wrapDegrees(ra), dec, energy, zenith, ...(isNotebook ? {logEnergy: energyInput} : {})};
+}
+
+export function parseCatalogue(csv) {
+  const {header, rows} = catalogueRows(csv);
+  const model = catalogueModel(header);
+  return rows.map((fields, i) => {
+    const event = decodeEvent(fields, model);
+    if (!event) throw new Error('Invalid energy or angle in CSV row ' + (i + 2) + '.');
+    return event;
   });
 }
 
+export function passesCuts(event, low, high = Infinity, zenith = zenithLimit) {
+  const above = bound => event.logEnergy === undefined ? event.energy > bound : event.logEnergy > 18 + Math.log10(bound);
+  return event.zenith <= zenith + 1e-10 && above(low) && !above(high);
+}
+
 export function selectEvents(events, threshold, maxSize = 0, seed = 20261211) {
-  const logThreshold = 18 + Math.log10(threshold);
-  const selected = events.filter(event => event.zenith <= zenithLimit + 1e-10
-    && (event.logEnergy === undefined ? event.energy > threshold : event.logEnergy > logThreshold));
+  const selected = events.filter(event => passesCuts(event, threshold));
   if (!maxSize || selected.length <= maxSize) return selected;
   const random = randomGenerator(seed);
   for (let i = 0; i < maxSize; i++) {

@@ -180,6 +180,104 @@ def desktop(page, url):
     assert not errors, errors
 
 
+def research_desktop(page, url):
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
+    page.set_default_timeout(10000)
+    assert page.goto(url, wait_until="networkidle").status == 200
+    page.locator(".lab-navigation a[href='research/']").click()
+    page.wait_for_url(url + "research/")
+    page.locator("#scan-table table").wait_for()
+    page.locator("#mc-required table").wait_for()
+    page.locator("#systematics-table table").wait_for()
+    assert "Demonstration" in page.locator("#study-provenance").inner_text()
+    assert page.locator("#harmonic-table tbody tr").count() == 2
+    assert page.locator("#notebook-table tbody tr").count() == 2
+    for anchor in ("data", "harmonics", "energy", "zenith", "temporal", "monte-carlo", "systematics", "results", "methodology", "references", "about"):
+        page.locator(f".study-nav a[href='#{anchor}']").click()
+        assert page.evaluate("location.hash") == "#" + anchor
+    for route in ("docs/STATISTICAL-METHODS.md", "docs/REFERENCES.md", "docs/DATA-SCHEMA.md", "docs/README_RU.md",
+                  "src/research/worker.mjs", "results/monte-carlo-baseline.json"):
+        assert page.request.get(url + route).ok
+    for route in ("local-catalogues/Yakutsk_events_with_dates.csv", "local-results/experiment.json", "supervisor_handoff.zip",
+                  "notebooks/02_rayleigh_analysis.ipynb", "analysis/data.py"):
+        assert page.request.get(url + route).status == 404
+
+    page.locator("#energy-mode").select_option("threshold")
+    assert page.locator("#energy-table tbody tr").count() == 9
+    for metric in ("amplitude", "phase", "p", "n", "power"):
+        page.locator("#energy-metric").select_option(metric)
+        assert page.locator("#energy-chart svg").is_visible()
+        page.locator("#grid-metric").select_option(metric)
+        assert page.locator("#grid-chart [role=button]").count() == 54
+    page.locator("#grid-chart [role=button]").first.press("Enter")
+    assert "θ ≤ 30°" in page.locator("#grid-cell").inner_text()
+    for metric in ("months", "periods", "cumulative", "coefficients", "omitted", "influence", "years"):
+        page.locator("#time-metric").select_option(metric)
+        assert page.locator("#time-chart svg").is_visible()
+    for metric in ("zenith", "years", "months", "energy"):
+        page.locator("#quality-view").select_option(metric)
+        assert page.locator("#quality-chart svg").is_visible()
+    page.locator("#harmonics details summary").click()
+    assert "atan2" in page.locator("#harmonics details").inner_text()
+    assert_download(page, "#energy-chart button:text-is('SVG')", "energy-chart.svg")
+    assert_download(page, "#grid-chart button:text-is('PNG')", "grid-chart.png", check_map_png)
+
+    page.locator("#study-thresholds").fill("2, 8, 3")
+    page.locator("#study-controls button[type=submit]").click()
+    assert "ascending" in page.locator("#catalogue-status").inner_text()
+    page.locator("#study-thresholds").fill("2, 8, 32")
+    page.locator("#study-controls button[type=submit]").click()
+    page.wait_for_function("document.querySelectorAll('#grid-chart [role=button]').length === 18")
+
+    page.locator("#study-file").set_input_files({"name": "local.csv", "mimeType": "text/csv", "buffer": (
+        b"energy_eev,ra_deg,dec_deg,zenith_deg,event_date,sd_exposure\n"
+        b"8,0,45,20,2000-02-29,0\n12,90,35,25,2001-03-01,0\n14,180,25,60,2001-03-02,0\n"
+        b"14,180,25,60,2001-03-02,0\n15,270,65,61,2001-03-03,0\n")})
+    page.wait_for_function("document.querySelector('#study-provenance').textContent.includes('Experimental')")
+    page.wait_for_function("document.querySelector('#catalogue-status').textContent.includes('completed')")
+    assert "All present values are zero" in page.locator("#quality-table").inner_text()
+
+    def check_research_json(data):
+        parsed = json.loads(data)
+        catalogue = parsed["catalogue"]
+        assert catalogue["provenance"] == "experimental"
+        assert catalogue["quality"]["duplicates"] == 1
+        assert catalogue["study"]["orders"][0]["n"] == 2
+        assert catalogue["study"]["temporal"]["dated"] == 2
+        assert "events" not in catalogue and b"2001-03-02" not in data
+
+    assert_download(page, "#result-json", "yakutsk-statistical-anisotropy.json", check_research_json)
+    assert_download(page, "#result-csv", "yakutsk-statistical-anisotropy.csv")
+    page.locator("#study-file").set_input_files({"name": "bad.csv", "mimeType": "text/csv", "buffer": b"bad\n8"})
+    page.wait_for_function("document.querySelector('#file-status').textContent.includes('could not')")
+    page.locator("#study-demo").click()
+    assert 'Demonstration' in page.locator('#study-provenance').inner_text()
+
+    page.locator("#mc-n").fill("30000")
+    page.locator("#mc-trials").fill("1000")
+    page.evaluate("document.querySelector('#mc-controls').requestSubmit(); document.querySelector('#monte-carlo-cancel').click();")
+    assert "cancelled" in page.locator("#monte-carlo-status").inner_text()
+    page.locator("#mc-n").fill("100")
+    page.locator("#mc-trials").fill("100")
+    page.locator("#mc-alpha").select_option("0.01")
+    page.locator("#mc-controls button[type=submit]").click()
+    page.wait_for_function("document.querySelector('#monte-carlo-status').textContent.includes('100 trials completed')")
+    page.locator("#sys-exposure").fill("25")
+    page.locator("#systematics-controls button[type=submit]").click()
+    page.wait_for_function("document.querySelector('#systematics-status').textContent.includes('completed')")
+    page.locator("#study-reset").click()
+    assert page.locator("#mc-n").input_value() == "288"
+    assert page.locator("#sys-exposure").input_value() == "18"
+    assert page.locator("#study-thresholds").input_value().endswith("20, 32")
+    page.locator("#theme-choice").click()
+    page.locator("#language-choice").select_option("ru")
+    assert page.locator("html").get_attribute("data-theme") == "dark"
+    assert "Демонстрационные" in page.locator("#study-provenance").inner_text()
+    assert not errors, errors
+
+
 with tempfile.TemporaryDirectory() as temporary:
     browser_root = Path(temporary)
     (browser_root / "yakutsk-portfolio").symlink_to(root / "dist", target_is_directory=True)
@@ -210,6 +308,15 @@ with tempfile.TemporaryDirectory() as temporary:
                 if screenshots:
                     mobile.evaluate("window.scrollTo(0,0)")
                     mobile.screenshot(path=str(Path(screenshots) / "mobile.png"))
+                research_desktop(browser.new_page(viewport={"width": 1440, "height": 1000}, accept_downloads=True), url)
+                mobile.goto(url + "research/?lang=ru", wait_until="networkidle")
+                mobile.locator("#scan-table").wait_for(state="visible")
+                assert mobile.locator("html").get_attribute("lang") == "ru"
+                assert mobile.evaluate("document.documentElement.scrollWidth === window.innerWidth")
+                mobile.locator("#grid-metric").select_option("phase")
+                assert mobile.locator("#grid-chart svg").is_visible()
+                mobile.locator("#time-metric").select_option("omitted")
+                assert mobile.locator("#time-chart svg").is_visible()
                 browser.close()
         finally:
             server.shutdown()

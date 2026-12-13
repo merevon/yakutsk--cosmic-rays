@@ -84,3 +84,31 @@ The reference fixture uses a fabricated catalogue and independent healpy/NumPy/S
 ### Scientific limitations
 
 The simulator is educational and conditions one trajectory on reaching Earth. Its fields, shower branches and station signals are schematic and do not provide calibrated reconstruction. Geometric exposure is uniform in right ascension in the present baseline. At Nside 16, direct disc sums differ near sharp boundaries from the notebook's spherical-harmonic smoothing. The two event-count scenarios in the precomputed sensitivity grid are illustrative simulation settings. The site's displayed research results do not assert detections from the experimental catalogue.
+
+## Statistical robustness research
+
+Open [Yakutsk Statistical Anisotropy](research/) for the catalogue audit, first and second harmonics, energy and zenith scans, time stability, live Monte Carlo and modelled systematics. The site distinguishes the reproducible demonstration, locally imported experimental data and Monte Carlo outputs. [Русское руководство](README_RU.md)
+
+The local research stack includes reusable analysis modules, eight Jupyter notebooks, and a Python CLI. Python 3.12 matches CI and the dependency pins.
+
+~~~sh
+python -m pip install -r requirements-research.txt -r requirements-validation.txt
+python scripts/research_analysis.py --output local-results/demo.json
+python scripts/research_analysis.py --catalogue local-catalogues/Yakutsk_events_with_dates.csv --trials 100000 --output local-results/experiment.json
+python scripts/research_analysis.py --model-grid --trials 100000 --output local-results/model-grid.json
+python scripts/research_analysis.py --simulate --size 523 --amplitude 0.2 --phase 22 --alpha 0.05 --trials 100000
+python -m unittest discover -s tests -p 'test_*.py'
+python scripts/check_research.py
+~~~
+
+Research outputs are aggregate JSON. Use --reference-targets with a local JSON object whose optional keys are rows (number), period (two years), low (4 < E ≤ 8), and high (E > 8). Put n, amplitude (fraction), phase (degrees), or p in the low/high objects. Reported differences use the inputs supplied in that file. For local notebook runs, set the YAKUTSK_CATALOGUE environment variable or use the demonstration default.
+
+| Path | Research contents |
+|---|---|
+| research/ and src/research/ | Static research page, chart export, catalogue analysis and workers |
+| analysis/ | NumPy/Pandas/SciPy statistics, Astropy audit and batched simulations |
+| notebooks/ | Clean entry points for the eight research topics |
+| results/monte-carlo-baseline.json | Public model benchmarks from seeded ensembles |
+| local-catalogues/, local-results/ | Ignored inputs and outputs on the local machine |
+
+[Catalogue schema](docs/DATA-SCHEMA.md) · [Statistical methods](docs/STATISTICAL-METHODS.md) · [References](docs/REFERENCES.md)

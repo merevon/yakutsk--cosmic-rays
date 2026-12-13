@@ -101,19 +101,6 @@ function showApp(data) {
 }
 
 async function start() {
-  if (location.hostname.endsWith('.github.io')) {
-    const owner = location.hostname.slice(0, -'.github.io'.length);
-    const repository = location.pathname.split('/')[1] || location.hostname;
-    const github = byId('github-source');
-    github.href = `https://github.com/${owner}/${repository}`;
-    github.hidden = false;
-  }
-  const source = byId('source');
-  // The download is provided by the preview. A GitHub Pages deployment may omit it.
-  fetch(source.href, {method: 'HEAD'}).then(response => {
-    source.hidden = !response.ok;
-  }).catch(() => { source.hidden = true; });
-
   try {
     const response = await fetch(new URL('../data/power-map.json', import.meta.url));
     if (!response.ok) throw new Error(tr('Файл данных недоступен.'));

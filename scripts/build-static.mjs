@@ -18,6 +18,10 @@ const publicFiles = [
   'src/lab/map-view.mjs', 'src/lab/mc-worker.mjs', 'src/lab/rayleigh.mjs',
   'data/power-map.json', 'assets/rayleigh-power-map.pdf', 'scripts/generate_data.py',
   'docs/PROJECT-ROADMAP.md', 'docs/SCIENTIFIC-VALIDATION.md',
+  'research/index.html', 'research/research.css', 'src/research/app.mjs', 'src/research/charts.mjs',
+  'src/research/data.mjs', 'src/research/notes.mjs', 'src/research/statistics.mjs',
+  'src/research/simulations.mjs', 'src/research/views.mjs', 'src/research/worker.mjs',
+  'results/monte-carlo-baseline.json', 'docs/STATISTICAL-METHODS.md', 'docs/DATA-SCHEMA.md', 'docs/REFERENCES.md',
 ];
 
 for (const path of publicFiles) {
@@ -25,6 +29,8 @@ for (const path of publicFiles) {
   await mkdir(dirname(destination), {recursive: true});
   await cp(join(root, path), destination);
 }
-const readme = await readFile(join(root, 'README.md'), 'utf8');
-await writeFile(join(output, 'docs/README.md'), readme.replaceAll('](docs/', ']('));
-console.log(publicFiles.length + 1 + ' files ready in dist/');
+for (const name of ['README.md', 'README_RU.md']) {
+  const readme = await readFile(join(root, name), 'utf8');
+  await writeFile(join(output, 'docs', name), readme.replaceAll('](docs/', '](').replaceAll('](research/', '](../research/'));
+}
+console.log(publicFiles.length + 2 + ' files ready in dist/');
