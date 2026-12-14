@@ -41,7 +41,7 @@ function segments(config) {
   const localField = config.galacticField * 1000;
   const localCoherence = 0.00005;
   return [
-    {length: localLength, field: config.host ? localField : 0, coherence: localCoherence},
+    {length: localLength, field: config.hostField !== undefined ? config.hostField * 1000 : config.host ? localField : 0, coherence: localCoherence},
     {length: config.distance - 2 * localLength, field: config.intergalactic ? config.extraField : 0, coherence: config.coherence},
     {length: localLength, field: config.galaxy ? localField : 0, coherence: localCoherence},
   ];
