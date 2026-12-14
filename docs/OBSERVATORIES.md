@@ -1,4 +1,16 @@
-# Surface arrays and Earth approach
+# Historical arrays and observing modes
+
+In the new **Observatories** workspace compare identical local geometry, independent particles from one source or a shared sky direction. The last case reports geometry only. East longitude is positive. The [coordinate model](SKY-EXPOSURE.md) uses UTC and computes an independent local direction for each site.
+
+| Site | Latitude, longitude | Height | Energy context |
+|---|---|---|---|
+| Yakutsk | +61.7°, +129.4° | 100 m | Ivanov selected E > 40 EeV and θ < 60°. No efficiency function inferred. |
+| Auger | −35.2°, −69.3° | ~1400 m | The 2015 baseline discusses full efficiency above 3 EeV below 60°. The [2017 selection](https://arxiv.org/abs/1709.07321) used 4 EeV and θ < 80°. |
+| Telescope Array | +39.3°, −112.9° | ~1400 m | The 2012 paper reports near-full trigger efficiency above 10 EeV below 45°. |
+
+The 250 and 550 m Yakutsk pitches are illustrative. Published efficiency statements apply to the cited samples only. The new Auger analysis options partition [0°,60°] and (60°,80°].
+
+## Original simulator in classic.html
 
 Choose an array when the space animation reaches Earth. The camera orbits the globe by dragging or using arrow keys and zooms with the on-screen controls. Before the Earth view, the trajectory rotation projects the two transverse simulated displacements as x cos φ + y sin φ. In the Earth view, the local tangent basis comes from the observatory latitude and longitude.
 

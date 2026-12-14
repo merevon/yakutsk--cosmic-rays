@@ -19,7 +19,7 @@ function persist(key, value) {
 const requested = new URLSearchParams(globalThis.location?.search).get('lang');
 let language = ['en', 'ru'].includes(requested) ? requested : preference('language', 'en');
 if (!['en', 'ru'].includes(language)) language = 'en';
-let theme = preference('theme', 'light');
+let theme = preference('theme', globalThis.document?.documentElement.dataset.theme || 'light');
 if (!['dark', 'light'].includes(theme)) theme = 'light';
 
 export function locale() {

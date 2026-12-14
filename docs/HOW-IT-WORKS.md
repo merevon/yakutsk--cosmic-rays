@@ -1,5 +1,7 @@
 # How Yakutsk Cosmic Rays works
 
+For the UTC-linked laboratory, see [sky exposure](SKY-EXPOSURE.md), [timing](RECONSTRUCTION.md) and [experiments](EXPERIMENTS.md). This page describes the retained classic tools.
+
 [Русская версия](HOW-IT-WORKS_RU.md) · [Interactive guide](https://merevon.github.io/yakutsk--cosmic-rays/guide/)
 
 Start with **A = 20% and N = 288** on the sensitivity map. Its color is the fraction of model samples that crossed the nominal threshold p < 0.05. Set A to zero to see the simulated false-positive rate. A sky map answers a different question by showing where directions are observed and how counts compare with an exposure model.

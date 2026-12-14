@@ -4,6 +4,9 @@ import {surfaceLayout, withinAcceptance} from './observatories.mjs';
 export const nuclei = {
   proton: {name: 'Протон', symbol: 'p', a: 1, z: 1},
   helium: {name: 'Гелий', symbol: 'He', a: 4, z: 2},
+  carbon: {name: "Углерод", symbol: "C", a: 12, z: 6},
+  oxygen: {name: "Кислород", symbol: "O", a: 16, z: 8},
+  silicon: {name: "Кремний", symbol: "Si", a: 28, z: 14},
   nitrogen: {name: 'Азот', symbol: 'N', a: 14, z: 7},
   iron: {name: 'Железо', symbol: 'Fe', a: 56, z: 26},
 };
@@ -38,7 +41,7 @@ function segments(config) {
   const localField = config.galacticField * 1000;
   const localCoherence = 0.00005;
   return [
-    {length: localLength, field: config.host ? localField : 0, coherence: localCoherence},
+    {length: localLength, field: config.hostField !== undefined ? config.hostField * 1000 : config.host ? localField : 0, coherence: localCoherence},
     {length: config.distance - 2 * localLength, field: config.intergalactic ? config.extraField : 0, coherence: config.coherence},
     {length: localLength, field: config.galaxy ? localField : 0, coherence: localCoherence},
   ];
@@ -227,15 +230,29 @@ function simulateDetectors(config, shower, site = null) {
   const stations = positions.map((station, i) => {
     const dx = station.x - core.x;
     const dy = station.y - core.y;
-    const radius = Math.max(0.1, Math.hypot(dx * cosTheta, dy));
+    // East and north in km. Positive along points towards the arrival.
+    const az = (config.az ?? 90)*radians;
+    const along = dx*Math.sin(az)+dy*Math.cos(az);
+    const across = dx*Math.cos(az)-dy*Math.sin(az);
+    const radius = Math.max(0.1, Math.hypot(along*cosTheta, across));
+    // First-order early/late depth difference about the core, bounded at the first interaction.
+    const depth = Math.max(0, shower.depth - along*Math.sin(theta)*airDensity(config.height)*1e5);
+    const emLocal = config.az == null ? emLevel : showerProfile(depth, shower);
+    // Opposite-charge muons of equal momentum, emitted at the profile peak.
+    // Project the east-field cross product into the two shower-plane basis vectors.
+    const length = shower.peak ? (shower.length-shower.peak.s)*1000 : 0;
+    const shift = .299792458*(config.bEast||0)*1e-6*length**2/(2*(config.muP||100)*1000);
+    const muDensity = sign => Math.pow(1+Math.max(.1,Math.hypot(
+      along*cosTheta+sign*shift*Math.cos(az),across-sign*shift*cosTheta*Math.sin(az)))/.55,-2.35);
+    const muShape=(muDensity(1)+muDensity(-1))/2;
     const muMean = config.area * cosTheta * 3.2 * (config.energy / 10) ** 0.90
-      * config.nucleus.a ** 0.10 * muLevel * (1 + radius / 0.55) ** -2.35;
+      * config.nucleus.a ** 0.10 * muLevel * muShape;
     const emMean = config.area * cosTheta * 19 * (config.energy / 10)
-      * emLevel * (1 + radius / 0.27) ** -3.2;
+      * emLocal * (1 + radius / 0.27) ** -3.2;
     const mu = poisson(muMean, random);
     const em = poisson(emMean, random);
     const total = mu + em;
-    const delay = Math.max(0, ((dx + 4) * Math.sin(theta) + radius ** 2 / 30) / 0.299792458);
+    const delay = (-along * Math.sin(theta) + radius ** 2 / 30) / 0.299792458;
     return {
       ...station, id: i + 1, mu, em, total, muMean, emMean, delay,
       triggered: inAcceptance && total >= config.threshold,

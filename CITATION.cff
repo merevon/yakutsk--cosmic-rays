@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "Please cite the software repository and identify the commit used for the calculation."
+title: "Cosmic Ray Observatory Lab"
+type: software
+authors:
+  - name: "merevon"
+    website: "https://github.com/merevon"
+repository-code: "https://github.com/merevon/yakutsk--cosmic-rays"
+url: "https://merevon.github.io/yakutsk--cosmic-rays/"
+keywords:
+  - cosmic rays
+  - extensive air showers
+  - sky exposure
+  - anisotropy

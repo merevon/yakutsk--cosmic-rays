@@ -29,7 +29,7 @@ export const observatories = [
 ];
 
 export function withinAcceptance(site, zenith) {
-  return zenith >= 0 && zenith <= site.zenith;
+  return zenith >= 0 && zenith <= site.zenith + 1e-9 && (!site.min || zenith > site.min + 1e-9);
 }
 
 const layouts = new Map();
@@ -86,11 +86,11 @@ export function geographicBasis(latitude, longitude) {
 
 export const dot3 = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
 
-export function entryDirection(site, zenith) {
-  const {up, east} = geographicBasis(site.latitude, site.longitude);
+export function entryDirection(site, zenith, azimuth = 90) {
+  const {up, east, north} = geographicBasis(site.latitude, site.longitude);
   const angle = zenith * radians;
-  // Fixed eastward bearing for this local, site-targeted example.
-  return up.map((value, i) => value * Math.cos(angle) + east[i] * Math.sin(angle));
+  const az = azimuth * radians;
+  return up.map((value, i) => value * Math.cos(angle) + (east[i]*Math.sin(az)+north[i]*Math.cos(az))*Math.sin(angle));
 }
 
 export function acceptanceRim(site, height, samples = 48) {
