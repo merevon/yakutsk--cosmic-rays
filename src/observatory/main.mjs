@@ -2,7 +2,8 @@ import {onLanguageChange,onThemeChange} from '../ui/preferences.mjs'
 import {canvasContext} from '../particle/views.mjs'
 import {S,t,$,schema,esc,valid,icon,btn,help,modal,notify,download,table} from './controls.mjs'
 import journey from './journey.mjs'
-const pages={journey}
+import sites from './sites.mjs'
+const pages={journey,sites}
 const links={'classic.html#catalogue':'Catalogue|Каталог','classic.html#rayleigh':'Anisotropy|Анизотропия','research/':'Research results|Исследования','guide/':'Guide|Руководство'}
 const initial={...S}
 let current,route,observer=new ResizeObserver(paint)
