@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {atmospherePath, defaults, nuclei, showerProfile, simulate, simulateSpace} from '../src/particle/model.mjs';
+import {atmospherePath, defaults, nuclei, showerProfile, simulate, simulateAtObservatory, simulateSpace} from '../src/particle/model.mjs';
+import {acceptanceRim, dot3, entryDirection, geographicBasis, observatories, surfaceLayout, withinAcceptance} from '../src/particle/observatories.mjs';
 
 test('five-layer column gives sea-level overburden and increases towards the horizon', () => {
   const vertical = atmospherePath(0, 0);
@@ -58,4 +59,45 @@ test('all stations report consistent nonnegative counts, timing and thresholds',
     assert.equal(station.triggered, station.total >= defaults.threshold);
   }
   assert.ok(simulate({...defaults, threshold: 1000}).detector.stations.every(s => !s.triggered));
+});
+
+test('named arrays have their documented surface counts and baseline lattice spacing', () => {
+  assert.deepEqual(observatories.map(site => surfaceLayout(site).length), [58, 1660, 507]);
+  for (const site of observatories) {
+    const positions = surfaceLayout(site);
+    const unique = new Set(positions.map(({x, y}) => x + ',' + y));
+    assert.equal(unique.size, site.count);
+    const nearest = Math.min(...positions.slice(1).map(point => Math.hypot(point.x - positions[0].x, point.y - positions[0].y)));
+    const spacing = site.id === 'yakutsk' ? .25 : site.spacing;
+    assert.ok(Math.abs(nearest - spacing) < 1e-10);
+  }
+});
+
+test('each cone and local entry ray make the requested angle with the local vertical', () => {
+  for (const site of observatories) {
+    const {up} = geographicBasis(site.latitude, site.longitude);
+    const zenithDot = Math.cos(site.zenith * Math.PI / 180);
+    assert.ok(Math.abs(dot3(entryDirection(site, site.zenith), up) - zenithDot) < 1e-12);
+    for (const point of acceptanceRim(site, .16)) {
+      const direction = point.map((value, i) => value - up[i]);
+      assert.ok(Math.abs(dot3(direction, up) / Math.hypot(...direction) - zenithDot) < 1e-12);
+    }
+    assert.equal(withinAcceptance(site, site.zenith), true);
+    assert.equal(withinAcceptance(site, site.zenith + .01), false);
+  }
+});
+
+test('site selection preserves the space trajectory and gates the local station response', () => {
+  const initial = simulate(defaults);
+  const [yakutsk, auger, ta] = observatories;
+  const north = simulateAtObservatory(initial, yakutsk, 55);
+  const south = simulateAtObservatory(initial, auger, 55);
+  assert.equal(north.space, initial.space);
+  assert.equal(south.space, initial.space);
+  assert.ok(north.shower.depth > south.shower.depth);
+  assert.equal(south.detector.inAcceptance, true);
+  const excluded = simulateAtObservatory(initial, ta, 55);
+  assert.equal(excluded.detector.inAcceptance, false);
+  assert.ok(excluded.detector.stations.some(station => station.total >= initial.config.threshold));
+  assert.ok(excluded.detector.stations.every(station => !station.triggered));
 });

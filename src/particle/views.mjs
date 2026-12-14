@@ -91,7 +91,7 @@ function label(ctx, value, x, y, color, width) {
   text(ctx, value, left + 7, y, color);
 }
 
-export function drawSpace({ctx, width, height}, result, progress) {
+export function drawSpace({ctx, width, height}, result, progress, roll = 0) {
   background(ctx, width, height, '#17243d');
   const left = 51;
   const right = width - 27;
@@ -100,7 +100,9 @@ export function drawSpace({ctx, width, height}, result, progress) {
   const bottom = height - 43;
   const {path, valid} = result.space;
   const distance = result.config.distance;
-  const rawScale = Math.max(0.01, ...path.map(point => Math.abs(point.x)));
+  const phi = roll * Math.PI / 180;
+  const transverse = point => point.x * Math.cos(phi) + point.y * Math.sin(phi);
+  const rawScale = Math.max(0.01, ...path.map(point => Math.hypot(point.x, point.y)));
   const scale = Number(rawScale.toPrecision(1)) < rawScale ? rawScale * 1.15 : rawScale * 1.08;
   const mapX = s => left + (s / distance) * (right - left);
   const mapY = x => center - (x / scale) * (center - top - 8);
@@ -118,16 +120,16 @@ export function drawSpace({ctx, width, height}, result, progress) {
   });
   text(ctx, tr('Расстояние от источника, Мпк'), (left + right) / 2, height - 12, colors.muted, 10, 'center');
   if (valid) {
-    line(ctx, path.map(p => [mapX(p.s), mapY(p.x)]), '#76eedb35', 1.3);
+    line(ctx, path.map(p => [mapX(p.s), mapY(transverse(p))]), '#76eedb35', 1.3);
     const s = path.at(-1).s * progress;
     const end = pointAt(path, 's', s);
     const visible = path.filter(point => point.s < s);
     visible.push(end);
-    const plotted = visible.map(p => [mapX(p.s), mapY(p.x)]);
+    const plotted = visible.map(p => [mapX(p.s), mapY(transverse(p))]);
     line(ctx, plotted, '#76eedb26', 8);
     line(ctx, plotted, colors.em, 2.2);
-    glow(ctx, mapX(end.s), mapY(end.x), 21, '#9effec80');
-    dot(ctx, mapX(end.s), mapY(end.x), 3.4, '#e1fff6');
+    glow(ctx, mapX(end.s), mapY(transverse(end)), 21, '#9effec80');
+    dot(ctx, mapX(end.s), mapY(transverse(end)), 3.4, '#e1fff6');
   }
   glow(ctx, left, center, 26, '#ffb95c70');
   dot(ctx, left, center, 5.2, colors.primary);
@@ -221,22 +223,28 @@ export function drawAtmosphere({ctx, width, height}, result, progress) {
   }
 }
 
-export function stationLocation(width, height, point) {
-  const scale = Math.min((width - 65) / 7.3, (height - 46) / 6.3);
-  return [width / 2 + scale * point.x, height * 0.51 - scale * point.y, scale];
+export function stationLocation(width, height, point, detector, focus = false) {
+  const radius = detector?.radius;
+  const span = focus && radius ? Math.min(radius, 3.8) : radius;
+  const scale = span ? Math.min(width - 33, height - 46) / (2.18 * span)
+    : Math.min((width - 65) / 7.3, (height - 46) / 6.3);
+  const center = focus && radius ? detector.core : {x: 0, y: 0};
+  return [width / 2 + scale * (point.x - center.x), height * 0.51 - scale * (point.y - center.y), scale];
 }
 
-export function drawDetectors({ctx, width, height}, result, progress, selected) {
+export function drawDetectors({ctx, width, height}, result, progress, selected, focus = false) {
   const {detector, config} = result;
   background(ctx, width, height, '#13353c', 0);
-  const [cx, cy, scale] = stationLocation(width, height, {x: 0, y: 0});
-  const [coreX, coreY] = stationLocation(width, height, detector.core);
+  const place = point => stationLocation(width, height, point, detector, focus);
+  const [cx, cy, scale] = place({x: 0, y: 0});
+  const [coreX, coreY] = place(detector.core);
+  const gridStep = focus ? 1 : detector.radius > 24 ? 10 : detector.radius > 7 ? 5 : 1;
   const elapsed = progress * detector.window;
   const rim = Math.min(width, height) * 0.5;
   glow(ctx, coreX, coreY, rim * 0.75, '#46d6bb35');
   for (let i = -4; i <= 4; i++) {
-    line(ctx, [[cx + i * scale, 0], [cx + i * scale, height]], '#80bfc229');
-    line(ctx, [[0, cy + i * scale], [width, cy + i * scale]], '#80bfc229');
+    line(ctx, [[cx + i * gridStep * scale, 0], [cx + i * gridStep * scale, height]], '#80bfc229');
+    line(ctx, [[0, cy + i * gridStep * scale], [width, cy + i * gridStep * scale]], '#80bfc229');
   }
   [1, 2, 3].forEach(k => ring(ctx, coreX, coreY, k * scale, '#77dbd238'));
   const ready = progress > 0 && result.shower.first;
@@ -246,10 +254,12 @@ export function drawDetectors({ctx, width, height}, result, progress, selected) 
     label(ctx, tr('Ось ливня'), coreX + 13, coreY + 13, colors.em, width);
   }
   detector.stations.forEach(station => {
-    const [x, y] = stationLocation(width, height, station);
+    const [x, y] = place(station);
+    if (x < -14 || x > width + 14 || y < -14 || y > height + 14) return;
     const arrived = ready && station.delay <= elapsed;
     const active = arrived && station.triggered;
-    const radius = active ? Math.min(13, 5 + Math.sqrt(station.total) * 0.84) : 5;
+    const dotSize = detector.site ? Math.max(1.05, Math.min(5, scale * detector.site.spacing * .21)) : 5;
+    const radius = active ? Math.min(13, dotSize + Math.sqrt(station.total) * 0.84) : dotSize;
     if (active) glow(ctx, x, y, radius * 2.7, '#ffd88e70');
     dot(ctx, x, y, radius, active ? colors.primary : '#253c57');
     ring(ctx, x, y, radius, active ? '#fff1d2' : '#7b97b9');
@@ -260,8 +270,8 @@ export function drawDetectors({ctx, width, height}, result, progress, selected) 
     }
   });
   text(ctx, `${tr('Массив сверху · порог')} ${config.threshold}`, 13, 15, colors.muted, 10);
-  line(ctx, [[14, height - 14], [14 + scale, height - 14]], '#bdd0e2', 2);
-  text(ctx, tr('1 км'), 21 + scale, height - 14, colors.muted, 10);
+  line(ctx, [[14, height - 14], [14 + gridStep * scale, height - 14]], '#bdd0e2', 2);
+  text(ctx, gridStep.toLocaleString(locale()) + ' ' + tr('км'), 21 + gridStep * scale, height - 14, colors.muted, 10);
 }
 
 export function drawProfile(canvas, shower, fraction) {
