@@ -1,7 +1,8 @@
+import {inspectCatalogue} from '../research/data.mjs';
 import {local, locale, onLanguageChange} from '../ui/preferences.mjs';
 import {equatorialToGalactic} from '../sky/coordinates.mjs';
 import {observeSky} from '../sky/panels.mjs';
-import {makeDemoCatalogue, parseCatalogue, selectEvents, zenithLimit} from './catalogue.mjs';
+import {makeDemoCatalogue, selectEvents, zenithLimit} from './catalogue.mjs';
 import {analyseMaps, diskKernel, makeSkyGrid} from './maps.mjs';
 import {addSurveyScale, paintSurveyMap, pixelAtPointer} from './map-view.mjs';
 import {rayleigh} from './rayleigh.mjs';
@@ -22,6 +23,7 @@ const status = element('mc-status');
 const filters = [threshold, cap, radius];
 
 let catalogue = demo;
+let audit = null;
 let kind = 'demonstration';
 let filtered = [];
 let results;
@@ -99,6 +101,7 @@ function renderMap() {
     numeric(filtered.length, 0) + ' selected · θ ≤ 60° · HEALPix Nside 16',
     'Отобрано ' + numeric(filtered.length, 0) + ' · θ ≤ 60° · HEALPix Nside 16',
   );
+  if (audit) element('catalogue-selection').textContent += local(' · rows / duplicates / invalid / excluded by cuts and cap ', ' · строк / повторов / ошибок / исключено отбором и лимитом ') + [audit.rows,audit.duplicates,audit.rejected,catalogue.length-filtered.length].join(' / ');
   canvas.setAttribute('aria-label', mapUnit() + ' · ' + frame.selectedOptions[0].textContent);
   const overlay = element('survey-arrival-status');
   overlay.hidden = !showArrival.checked;
@@ -170,9 +173,11 @@ inputFile.addEventListener('change', async () => {
   if (!file) return;
   try {
     if (file.size > 20_000_000) throw new Error(local('The CSV limit is 20 MB.', 'Максимальный размер CSV — 20 МБ.'));
-    const imported = parseCatalogue(await file.text());
+    const {events: imported, quality} = inspectCatalogue(await file.text());
+    if (!imported.length) throw Error(local('No valid rows.', 'Нет корректных строк.'));
     if (version !== uploading) return;
     catalogue = imported;
+    audit = quality;
     kind = 'user-supplied';
     setError('');
     refresh();
@@ -183,7 +188,7 @@ inputFile.addEventListener('change', async () => {
 element('use-demo').addEventListener('click', () => {
   uploading++;
   inputFile.value = '';
-  catalogue = demo;
+  catalogue = demo; audit = null;
   kind = 'demonstration';
   setError('');
   refresh();
@@ -202,7 +207,7 @@ new ResizeObserver(renderMap).observe(canvas);
 
 function parameters() {
   return {
-    catalogue: applied.kind, n_events: filtered.length, zenith_max_deg: zenithLimit,
+    catalogue: applied.kind, audit, excluded_by_cuts_and_cap: catalogue.length-filtered.length, n_events: filtered.length, zenith_max_deg: zenithLimit,
     energy_cut_eev: applied.energy, cap: applied.cap, sampling_seed: 20261211,
     radius_deg: kernelRadius, nside: grid.nside,
   };

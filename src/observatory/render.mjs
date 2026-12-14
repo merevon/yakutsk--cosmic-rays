@@ -12,7 +12,7 @@ export function label(c,text,x,y,color='#dbeaff',align='center',size=13){
 function glow(c,x,y,r,color){
  const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,color.slice(0,7)+'00');circle(c,x,y,r,g)
 }
-const image=new Image(), surface=document.createElement('canvas'),g=surface.getContext('2d')
+const image=globalThis.Image?new Image():{}, surface=globalThis.document?.createElement('canvas'),g=surface?.getContext('2d')
 let texture,cacheKey
 image.onload=()=>{surface.width=image.width;surface.height=image.height;g.drawImage(image,0,0);texture=g.getImageData(0,0,image.width,image.height).data;window.dispatchEvent(new Event('globe'))}
 image.src=new URL('../../assets/earth-day.jpg',import.meta.url)
