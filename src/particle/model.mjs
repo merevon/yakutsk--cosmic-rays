@@ -4,6 +4,9 @@ import {surfaceLayout, withinAcceptance} from './observatories.mjs';
 export const nuclei = {
   proton: {name: 'Протон', symbol: 'p', a: 1, z: 1},
   helium: {name: 'Гелий', symbol: 'He', a: 4, z: 2},
+  carbon: {name: "Углерод", symbol: "C", a: 12, z: 6},
+  oxygen: {name: "Кислород", symbol: "O", a: 16, z: 8},
+  silicon: {name: "Кремний", symbol: "Si", a: 28, z: 14},
   nitrogen: {name: 'Азот', symbol: 'N', a: 14, z: 7},
   iron: {name: 'Железо', symbol: 'Fe', a: 56, z: 26},
 };

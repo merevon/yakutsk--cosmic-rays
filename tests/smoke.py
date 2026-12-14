@@ -49,7 +49,7 @@ def desktop(page, url):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.set_default_timeout(10000)
-    assert page.goto(url, wait_until="networkidle").status == 200
+    assert page.goto(url + "classic.html", wait_until="networkidle").status == 200
     assert page.locator("html").get_attribute("lang") == "en"
     assert page.locator("#stage-title").inner_text() == "Path from the source"
     assert "Demonstration" in page.locator("#catalogue-provenance").inner_text()
@@ -356,7 +356,7 @@ with tempfile.TemporaryDirectory() as temporary:
                     page.screenshot(path=str(Path(screenshots) / "overview.png"))
                     page.locator("#catalogue").screenshot(path=str(Path(screenshots) / "catalogue.png"))
                 mobile = browser.new_page(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
-                mobile.goto(url + "?lang=ru", wait_until="networkidle")
+                mobile.goto(url + "classic.html?lang=ru", wait_until="networkidle")
                 assert mobile.locator("html").get_attribute("lang") == "ru"
                 assert mobile.evaluate("document.documentElement.scrollWidth === window.innerWidth")
                 mobile.locator("#tab-atmosphere").click()

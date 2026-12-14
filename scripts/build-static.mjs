@@ -9,7 +9,8 @@ await rm(output, {recursive: true, force: true});
 await mkdir(output);
 
 const publicFiles = [
-  'index.html', 'styles.css', '.nojekyll',
+  ...'main.mjs shell.css controls.mjs render.mjs journey.mjs'.split(' ').map(file => 'src/observatory/' + file),
+  'index.html', 'classic.html', 'assets/earth-day.jpg', 'styles.css', '.nojekyll',
   'guide/index.html', 'guide/guide.css', 'guide/lesson.mjs', 'docs/HOW-IT-WORKS.md', 'docs/HOW-IT-WORKS_RU.md',
   'src/app.mjs', 'src/heatmap.mjs', 'src/power-model.mjs', 'src/random.mjs',
   'src/ui/preferences.mjs', 'src/ui/translations.mjs',
