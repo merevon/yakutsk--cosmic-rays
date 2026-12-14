@@ -1,5 +1,7 @@
 # Scientific validation
 
+The original catalogue checks below are retained. See [Observatory Lab verification](VALIDATION.md) for all eleven notebooks and the new physics controls.
+
 ## Scope and provenance
 
 The portfolio preserves the existing seeded particle propagation, shower, schematic detector response, coincident sky markers, and 160-cell sensitivity grid. The interactive survey imports a user-supplied catalogue locally or generates a deterministic demonstration catalogue from a geometric acceptance, a power-law energy distribution and a synthetic right-ascension harmonic. Modelled particles, demonstration catalogues, and user-supplied observations are labelled separately. The deployed build contains no observational catalogue.
