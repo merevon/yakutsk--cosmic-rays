@@ -15,6 +15,8 @@ const publicFiles = [
   'src/ui/preferences.mjs', 'src/ui/translations.mjs',
   'src/sky/coordinates.mjs', 'src/sky/panels.mjs', 'src/sky/sample.mjs',
   'src/particle/app.mjs', 'src/particle/model.mjs', 'src/particle/views.mjs', 'src/particle/styles.css',
+  'src/particle/observatories.mjs', 'src/particle/earth-view.mjs', 'src/particle/entry-controls.mjs',
+  'assets/earth-land.png', 'docs/OBSERVATORIES.md',
   'src/lab/app.mjs', 'src/lab/catalogue.mjs', 'src/lab/healpix.mjs', 'src/lab/maps.mjs',
   'src/lab/map-view.mjs', 'src/lab/mc-worker.mjs', 'src/lab/rayleigh.mjs',
   'data/power-map.json', 'assets/rayleigh-power-map.pdf', 'scripts/generate_data.py',

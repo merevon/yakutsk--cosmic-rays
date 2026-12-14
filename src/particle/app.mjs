@@ -1,6 +1,7 @@
-import {tr, locale, onLanguageChange} from '../ui/preferences.mjs';
+import {tr, local, locale, onLanguageChange} from '../ui/preferences.mjs';
 import {mountSkyPanels, publishSky} from '../sky/panels.mjs';
-import {defaults, nuclei, simulate} from './model.mjs';
+import {defaults, nuclei, simulate, simulateAtObservatory} from './model.mjs';
+import {mountEntryControls} from './entry-controls.mjs';
 import {canvasContext, colors, drawAtmosphere, drawDetectors, drawProfile, drawSpace, stationLocation} from './views.mjs';
 
 const section = document.getElementById('particle');
@@ -19,7 +20,6 @@ const stages = {
   space: {
     title: 'Путь от источника',
     caption: 'Одна проекция условной траектории, приходящей к Земле.',
-    draw: drawSpace,
     duration: 3300,
     legend: [[colors.em, 'Траектория ядра'], [colors.primary, 'Источник'], ['#8bc8ff', 'Земля']],
   },
@@ -47,6 +47,9 @@ let playing = false;
 let playAll = false;
 let lastFrame = 0;
 let animationId = 0;
+let earthOpen = false;
+let focusCore = false;
+const entry = mountEntryControls(section, canvas, redraw, confirmObservatory);
 
 function readConfig() {
   const values = new FormData(form);
@@ -116,7 +119,8 @@ function stationDetails() {
   if (!station) return;
   const arrived = progress > 0 && progress * result.detector.window >= station.delay;
   element('detail-title').textContent = `${tr('Станция')} ${String(station.id).padStart(2, '0')}`;
-  element('detail-description').textContent = !arrived
+  element('detail-description').textContent = !result.detector.inAcceptance
+    ? local('Outside the selected zenith cut.', 'Местный угол вне зенитного отбора.') : !arrived
     ? tr('Сигнал ещё не дошёл до станции на шкале воспроизведения.')
     : station.triggered ? tr('Станция достигла заданного порога.') : tr('Отсчёт ниже заданного порога.');
   const group = document.createElement('div');
@@ -174,9 +178,10 @@ function setDetail() {
 function syncStations() {
   const {width, height} = canvas.getBoundingClientRect();
   hitbox.replaceChildren();
-  if (stage !== 'detector' || !width || !height) return;
+  if (stage !== 'detector' || !width || !height || result.detector.stations.length > 70) return;
   for (const station of result.detector.stations) {
-    const [x, y] = stationLocation(width, height, station);
+    const [x, y] = stationLocation(width, height, station, result.detector, focusCore);
+    if (x < 0 || y < 0 || x > width || y > height) continue;
     const button = document.createElement('button');
     button.type = 'button';
     button.setAttribute('aria-label', `${tr('Станция')} ${station.id}`);
@@ -190,7 +195,9 @@ function syncStations() {
 
 function redraw() {
   const frame = canvasContext(canvas);
-  if (frame) stages[stage].draw(frame, result, progress, selectedStation);
+  if (frame && earthOpen) entry.draw(frame);
+  else if (frame && stage === 'space') drawSpace(frame, result, progress, Number(element('path-roll').value));
+  else if (frame) stages[stage].draw(frame, result, progress, selectedStation, focusCore);
   const profile = element('profile-canvas');
   if (profile) drawProfile(profile, result.shower, progress);
   timeline.value = Math.round(progress * 1000);
@@ -206,10 +213,15 @@ function updatePlay() {
 function showStage(key, position) {
   stage = key;
   progress = position;
-  const current = stages[key];
-  element('stage').setAttribute('aria-labelledby', `tab-${key}`);
+  earthOpen = false;
+  renderStage();
+}
+
+function renderStage() {
+  const current = stages[stage];
+  element('stage').setAttribute('aria-labelledby', `tab-${stage}`);
   tabs.forEach(tab => {
-    const active = tab.dataset.stage === key;
+    const active = tab.dataset.stage === stage;
     tab.setAttribute('aria-selected', String(active));
     tab.tabIndex = active ? 0 : -1;
   });
@@ -218,9 +230,12 @@ function showStage(key, position) {
     atmosphere: tr('Высотный разрез траектории первичной частицы и ветвей ливня'),
     detector: tr('Вид сверху на условный массив детекторов'),
   };
-  canvas.setAttribute('aria-label', canvasLabels[key]);
-  element('stage-title').textContent = tr(current.title);
-  element('stage-description').textContent = tr(current.caption);
+  canvas.setAttribute('aria-label', earthOpen ? local('Rotatable globe and observatory cones', 'Вращаемая Земля и конусы установок') : canvasLabels[stage]);
+  const site = result.detector.site;
+  element('stage-title').textContent = earthOpen ? local('Earth approach', 'Приближение к Земле')
+    : tr(current.title) + (site && stage !== 'space' ? ' · ' + local(...site.short) : '');
+  element('stage-description').textContent = earthOpen
+    ? local('Choose the observatory for the local entry scenario.', 'Выберите установку для моделирования местного входа.') : tr(current.caption);
   element('event-label').textContent = `${result.config.nucleus.symbol} · ${fmt(result.config.energy, 2)} ${tr('ЭэВ')}`;
   const legend = element('legend');
   legend.replaceChildren();
@@ -233,14 +248,53 @@ function showStage(key, position) {
     legend.append(item);
   });
   const note = element('scene-note');
-  note.hidden = key !== 'space' || result.space.valid;
-  note.textContent = note.hidden ? '' : tr('Слишком сильное рассеяние для расчёта траектории в модели малых углов.');
-  hitbox.hidden = key !== 'detector';
-  setDetail();
-  updateMetrics();
+  note.hidden = stage !== 'space' || result.space.valid;
+  note.textContent = note.hidden ? '' : earthOpen
+    ? local('Local entry preview. Interstellar deflection is outside the model range.', 'Показан местный вход. Космическое отклонение вне области модели.')
+    : tr('Слишком сильное рассеяние для расчёта траектории в модели малых углов.');
+  hitbox.hidden = stage !== 'detector';
+  element('scene-tools').hidden = stage !== 'space';
+  element('path-view-controls').hidden = earthOpen;
+  const globeButton = element('earth-view');
+  globeButton.setAttribute('aria-pressed', String(earthOpen));
+  globeButton.textContent = earthOpen ? local('Back to trajectory', 'Вернуться к траектории') : local('Earth and arrays', 'Земля и установки');
+  element('stage-playback').hidden = earthOpen;
+  legend.hidden = earthOpen;
+  element('array-tools').hidden = stage !== 'detector';
+  element('array-focus').hidden = !site;
+  element('metrics').hidden = earthOpen;
+  element('detail-card').hidden = earthOpen;
+  entry.show(earthOpen);
+  if (!earthOpen) {
+    setDetail();
+    updateMetrics();
+  }
+  const stationInput = element('station-index');
+  stationInput.max = result.detector.stations.length;
+  stationInput.value = selectedStation;
+  element('array-focus').setAttribute('aria-pressed', String(focusCore));
   syncStations();
   redraw();
   updatePlay();
+}
+
+function openEarth() {
+  pause();
+  entry.prepare(result.config.angle, result.detector.site);
+  earthOpen = true;
+  renderStage();
+}
+
+function confirmObservatory(site, zenith) {
+  result = simulateAtObservatory(result, site, zenith);
+  element('height').value = site.altitude;
+  element('angle').value = zenith;
+  element('angle-readout').value = zenith + '°';
+  selectedStation = 1;
+  focusCore = false;
+  playAll = true;
+  showStage('atmosphere', motion.matches ? 1 : 0);
+  if (!motion.matches) play();
 }
 
 function pause() {
@@ -261,6 +315,10 @@ function tick(timestamp) {
   }
   redraw();
   if (progress === 1) {
+    if (stage === 'space' && playAll) {
+      openEarth();
+      return;
+    }
     const next = stageOrder[stageOrder.indexOf(stage) + 1];
     if (!playAll || !next) {
       pause();
@@ -296,9 +354,11 @@ function start(event) {
   result = simulate(readConfig());
   publishSky(result);
   selectedStation = 1;
+  focusCore = false;
   playAll = true;
   showStage('space', motion.matches ? 1 : 0);
-  if (!motion.matches) play();
+  if (motion.matches) openEarth();
+  else play();
   if (window.matchMedia('(max-width: 680px)').matches) {
     tabs[0].scrollIntoView({block: 'start', behavior: motion.matches ? 'instant' : 'smooth'});
   }
@@ -320,6 +380,16 @@ element('nucleus').addEventListener('change', event => {
 element('nucleus').dispatchEvent(new Event('change'));
 element('angle').addEventListener('input', event => {
   element('angle-readout').value = `${event.target.value}°`;
+});
+element('earth-view').addEventListener('click', () => {
+  if (earthOpen) {
+    earthOpen = false;
+    renderStage();
+  } else openEarth();
+});
+element('path-roll').addEventListener('input', event => {
+  element('path-roll-value').value = event.target.value + '°';
+  redraw();
 });
 element('new-event').addEventListener('click', () => {
   element('seed').value = crypto.getRandomValues(new Uint32Array(1))[0];
@@ -370,12 +440,38 @@ for (const tab of tabs) {
 }
 hitbox.addEventListener('click', event => {
   const button = event.target.closest('[data-station]');
-  if (!button) return;
-  selectedStation = Number(button.dataset.station);
+  if (button) selectStation(Number(button.dataset.station));
+  else {
+    const box = canvas.getBoundingClientRect();
+    let best = 15;
+    let chosen = null;
+    for (const station of result.detector.stations) {
+      const [x, y] = stationLocation(box.width, box.height, station, result.detector, focusCore);
+      const distance = Math.hypot(x - (event.clientX - box.left), y - (event.clientY - box.top));
+      if (distance < best) { best = distance; chosen = station; }
+    }
+    if (chosen) selectStation(chosen.id);
+  }
+});
+
+function selectStation(id) {
+  selectedStation = id;
+  element('station-index').value = id;
   for (const station of hitbox.children) {
-    station.setAttribute('aria-pressed', String(station === button));
+    station.setAttribute('aria-pressed', String(Number(station.dataset.station) === id));
   }
   stationDetails();
+  redraw();
+}
+element('station-index').addEventListener('change', event => {
+  const id = Number(event.target.value);
+  if (Number.isInteger(id) && id >= 1 && id <= result.detector.stations.length) selectStation(id);
+  else event.target.value = selectedStation;
+});
+element('array-focus').addEventListener('click', () => {
+  focusCore = !focusCore;
+  element('array-focus').setAttribute('aria-pressed', String(focusCore));
+  syncStations();
   redraw();
 });
 
@@ -387,4 +483,4 @@ showStage('space', 1);
 mountSkyPanels();
 publishSky(result);
 
-onLanguageChange(() => showStage(stage, progress));
+onLanguageChange(renderStage);

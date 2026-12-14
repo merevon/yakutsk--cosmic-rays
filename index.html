@@ -134,13 +134,46 @@
               <div><h2 id="stage-title">Путь от источника</h2><p id="stage-description">Одна проекция условной траектории, приходящей к Земле.</p></div>
               <div class="run-label"><span></span><span id="event-label">p · 50 ЭэВ</span></div>
             </div>
+            <div class="scene-tools" id="scene-tools">
+              <button id="earth-view" class="scene-button" type="button" aria-pressed="false" data-ru="Земля и установки">Earth and arrays</button>
+              <label id="path-view-controls" class="mini-range" for="path-roll"><span data-ru="Поворот проекции">Rotate projection</span>
+                <input type="range" id="path-roll" min="0" max="360" value="0"><output id="path-roll-value" for="path-roll">0°</output>
+              </label>
+            </div>
             <div class="scene">
               <canvas id="scene-canvas" role="img" aria-label="Проекция траектории ядра от источника до Земли"></canvas>
               <div id="scene-note" class="scene-note" hidden></div>
               <div id="station-hitbox" class="station-hitbox" hidden></div>
             </div>
+            <div id="earth-panel" class="earth-panel" hidden>
+              <div class="earth-camera-tools">
+                <p data-ru="Перетащите глобус или используйте стрелки. Нажмите на метку установки или выберите её в списке.">Drag the globe or use arrow keys. Select an array on the globe or in the list.</p>
+                <div class="camera-buttons">
+                  <button type="button" id="earth-zoom-out" class="scene-button" aria-label="−">−</button>
+                  <button type="button" id="earth-zoom-in" class="scene-button" aria-label="+">+</button>
+                  <button type="button" id="earth-center" class="scene-button" data-ru="Центрировать">Center</button>
+                </div>
+              </div>
+              <div id="observatory-options" class="observatory-options" role="group" aria-label="Observatories"></div>
+              <div class="earth-site-info">
+                <p id="site-summary" aria-live="polite"></p>
+                <a id="site-source" target="_blank" rel="noopener" data-ru="Описание массива">Array reference</a>
+              </div>
+              <label class="mini-range entry-angle" for="entry-angle"><span data-ru="Местный зенитный угол θ">Local zenith angle θ</span>
+                <input type="range" id="entry-angle" min="0" max="80" value="28"><output id="entry-angle-value" for="entry-angle">28°</output>
+              </label>
+              <p id="acceptance-state" role="status"></p>
+              <button type="button" id="commit-observatory" class="primary" data-ru="Продолжить в атмосферу">Continue into the atmosphere</button>
+              <p class="earth-note" data-ru="Площадка задаёт цель модельного входа. Конусы увеличены для наглядности и показывают зенитный отбор. Перечень станций соответствует опубликованной конфигурации, положения точек приближённые.">The array is the target of the modelled entry. Enlarged cones show the zenith cut. Station counts follow the published configurations and the plotted positions are approximate.</p>
+            </div>
             <div id="legend" class="legend"></div>
-            <div class="playback">
+            <div id="array-tools" class="scene-tools" hidden>
+              <button type="button" id="array-focus" class="scene-button" aria-pressed="false" data-ru="Приблизить ось ливня">Zoom to shower core</button>
+              <label class="station-number" for="station-index"><span data-ru="Номер станции">Station number</span>
+                <input type="number" id="station-index" min="1" max="19" value="1" step="1">
+              </label>
+            </div>
+            <div id="stage-playback" class="playback">
               <button type="button" id="play" class="play-button" aria-label="Воспроизвести этап">↻</button>
               <input id="progress" type="range" min="0" max="1000" value="1000" aria-label="Положение на шкале текущего этапа">
               <span class="progress-label" id="progress-text">100%</span>
@@ -161,7 +194,8 @@
         <div class="method-copy">
           <p><strong>Космос.</strong> Поля представлены случайными магнитными доменами. Рассчитывается одна условная траектория, соединяющая источник и Землю. Оценка действует для малых отклонений. Энергия и состав ядра в полёте постоянны. Космологические потери, фотораспад, структура реальных галактических полей и вероятность попадания в Землю требуют отдельной модели. Угол входа в атмосферу задаётся отдельно от небесного направления.</p>
           <p><strong>Атмосфера.</strong> Плотность воздуха задаёт пятислойный профиль Линсли, Земля считается сферической. Первое столкновение разыгрывается по экспоненциальному закону, продольный профиль описан функцией Гейссера–Хилласа. Параметры столкновения и профиля приближённые. Цветные ветви условно показывают развитие ливня, а нелинейная шкала высоты визуально изгибает прямую ось.</p>
-          <p><strong>Детекторы.</strong> На поверхности расположены 19 условных станций. Их отклик получен из радиальной модели плотности мюонной и электромагнитной компонент с флуктуациями счёта. Порог задаётся в отсчитанных частицах. Калибровка реальных приборов требует отдельной модели отклика.</p>
+          <p data-ru="На этапе приближения выбирается площадка и местный угол входа. Наземные сети приближены по опубликованному числу станций и шагу сетки. Сигналы рассчитываются моделью плотности частиц с флуктуациями счёта. Для реальных приборов нужна отдельная калибровка.">Choose an array and a local zenith angle during Earth approach. Surface layouts approximate the published station counts and spacings. The particle density model includes count fluctuations. Real instruments require individual calibration.</p>
+          <p><a href="docs/OBSERVATORIES.md" data-ru="Конфигурации и источники по установкам">Array configurations and sources</a></p>
           <p class="method-links"><a href="https://arxiv.org/abs/2208.00107" target="_blank" rel="noopener">Перенос частиц и CRPropa ↗</a><a href="https://www.iap.kit.edu/corsika/downloads/CORSIKA_GUIDE7.8050.pdf#page=185" target="_blank" rel="noopener">Профиль атмосферы ↗</a><a href="https://doi.org/10.1103/PhysRevD.109.102001" target="_blank" rel="noopener">Ливни в Auger ↗</a></p>
         </div>
       </details>

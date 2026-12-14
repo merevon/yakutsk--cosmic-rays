@@ -7,7 +7,7 @@ New to the project? [Read the guide from physics to code](docs/HOW-IT-WORKS.md) 
 ## What is available
 
 - **Overview** introduces the laboratory and its data sources.
-- **Particle Simulator** preserves the seeded small-angle magnetic transport, spherical five-layer Linsley atmosphere, schematic shower development and 19-station response. The local zenith angle and fixed-energy propagation assumption remain explicit.
+- **Particle Simulator** uses seeded small-angle magnetic transport, a rotatable Earth view, a selectable observatory, the five-layer Linsley atmosphere and a schematic station response. Explore surface layouts for Yakutsk, Pierre Auger and Telescope Array. [Array design and sources](docs/OBSERVATORIES.md)
 - **Sky Explorer** projects the same source and simulated arrival into ICRS and Galactic coordinates. Its catalogue interface provides smoothed counts, exposure, relative flux and signed local significance. Choose the energy threshold, sample cap, cap radius and display frame, and export a map as PNG or CSV. A labelled marker can overlay the simulated arrival while leaving the catalogue statistics unchanged.
 - **Anisotropy Lab** returns the unweighted first-harmonic amplitude, phase and nominal p-value. A browser worker estimates the null and injected-signal distributions at a fixed seed. The precomputed sensitivity grid and the model sample tied to a simulated arrival are still available.
 - **Research Results** distinguishes reproducible simulation benchmarks from observational analysis.

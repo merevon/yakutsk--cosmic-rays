@@ -56,20 +56,40 @@ def desktop(page, url):
     assert page.locator("[id]").evaluate_all("nodes => new Set(nodes.map(x => x.id)).size === nodes.length")
     assert page.locator("#power-value").inner_text() == "57.1 %"
     assert page.evaluate("document.documentElement.scrollWidth === window.innerWidth")
-    for route in ["src/app.mjs", "src/lab/mc-worker.mjs", "data/power-map.json", "docs/README.md"]:
+    for route in ["src/app.mjs", "src/lab/mc-worker.mjs", "data/power-map.json", "docs/README.md", "assets/earth-land.png"]:
         assert page.request.get(url + route).ok
-    for route in ["vercel.json", "dataSummaryInclined22.csv", "tests/reference.json", ".git/config"]:
+    for route in ["vercel.json", "dataSummaryInclined22.csv", "Yakutsk_events_with_dates.csv", "tests/reference.json", ".git/config"]:
         assert page.request.get(url + route).status == 404
 
     page.get_by_role("button", name="Launch particle").click()
+    page.locator("#earth-panel").wait_for(state="visible")
+    assert page.locator("#stage-title").inner_text() == "Earth approach"
+    assert "58" in page.locator('[data-observatory="yakutsk"]').inner_text()
+    assert "507" in page.locator('[data-observatory="ta"]').inner_text()
+    scene = page.locator("#scene-canvas")
+    scene.scroll_into_view_if_needed()
+    before = scene.evaluate("canvas => canvas.toDataURL()")
+    box = scene.bounding_box()
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(box["x"] + box["width"] / 2 + 60, box["y"] + box["height"] / 2 + 20, steps=4)
+    page.mouse.up()
+    assert scene.evaluate("canvas => canvas.toDataURL()") != before
+    page.locator('[data-observatory="auger"]').click()
+    assert "Water-Cherenkov" in page.locator("#site-summary").inner_text()
+    page.locator("#commit-observatory").click()
     page.wait_for_function(
         "document.querySelector('#tab-detector').getAttribute('aria-selected') === 'true'",
         timeout=17000,
     )
     page.wait_for_function("document.querySelector('#progress').value === '1000'")
-    assert "4 / 19" in page.locator("#metrics").inner_text()
-    page.get_by_role("button", name="Station 7", exact=True).click()
+    assert "/ 1660" in page.locator("#metrics").inner_text() or "/ 1,660" in page.locator("#metrics").inner_text()
+    assert "Pierre Auger" in page.locator("#stage-title").inner_text()
+    page.locator("#station-index").fill("7")
+    page.locator("#station-index").press("Tab")
     assert page.locator("#detail-title").inner_text() == "Station 07"
+    page.locator("#array-focus").click()
+    assert page.locator("#array-focus").get_attribute("aria-pressed") == "true"
     page.locator("#tab-atmosphere").click()
     assert "22.9 km" in page.locator("#metrics").inner_text()
     page.locator("#tab-atmosphere").press("Home")
@@ -102,6 +122,16 @@ def desktop(page, url):
     page.get_by_role("button", name="Launch particle").click()
     assert "245.0°" in page.locator("#equatorial-arrival").inner_text()
     assert page.locator("#phase-value").inner_text() == "245.0°"
+
+    page.locator("#earth-view").click()
+    page.locator('[data-observatory="ta"]').click()
+    page.locator("#entry-angle").press("End")
+    assert "Outside the zenith cut" in page.locator("#acceptance-state").inner_text()
+    page.locator("#commit-observatory").click()
+    page.locator("#tab-detector").click()
+    assert "0 / 507" in page.locator("#metrics").inner_text()
+    assert "zenith cut" in page.locator("#detail-description").inner_text()
+    page.get_by_role("button", name="Launch particle").click()
 
     for target in ("overview", "particle", "sky", "rayleigh", "results", "methodology", "about"):
         page.locator(f".lab-navigation a[href='#{target}']").click()
@@ -331,6 +361,14 @@ with tempfile.TemporaryDirectory() as temporary:
                 assert mobile.evaluate("document.documentElement.scrollWidth === window.innerWidth")
                 mobile.locator("#tab-atmosphere").click()
                 assert mobile.locator("#stage-title").inner_text() == "Атмосферный ливень"
+                mobile.locator("#tab-space").click()
+                mobile.locator("#earth-view").click()
+                mobile.locator('[data-observatory="yakutsk"]').click()
+                assert "Высота 100 м" in mobile.locator("#site-summary").inner_text()
+                mobile.locator("#commit-observatory").click()
+                mobile.locator("#tab-detector").click()
+                assert "Якутск" in mobile.locator("#stage-title").inner_text()
+                assert "/ 58" in mobile.locator("#metrics").inner_text()
                 mobile.locator("#map-layer").select_option("significance")
                 mobile.locator("#map-frame").select_option("galactic")
                 assert "σ" in mobile.locator("#map-unit").inner_text()

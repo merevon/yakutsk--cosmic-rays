@@ -1,4 +1,5 @@
 import {randomGenerator} from '../random.mjs';
+import {surfaceLayout, withinAcceptance} from './observatories.mjs';
 
 export const nuclei = {
   proton: {name: 'Протон', symbol: 'p', a: 1, z: 1},
@@ -212,7 +213,7 @@ function stationArray() {
   return stations;
 }
 
-function simulateDetectors(config, shower) {
+function simulateDetectors(config, shower, site = null) {
   const random = randomGenerator(config.seed ^ 0xbfb5de39);
   const core = {x: 0.33 + random() * 0.4, y: -0.47 + random() * 0.4};
   const theta = config.angle * radians;
@@ -221,7 +222,9 @@ function simulateDetectors(config, shower) {
   const muLevel = shower.first
     ? (1 - Math.exp(-(shower.depth - shower.first.depth) / 240)) * Math.exp(-Math.max(0, shower.depth - 850) / 1800)
     : 0;
-  const stations = stationArray().map((station, i) => {
+  const inAcceptance = !site || withinAcceptance(site, config.angle);
+  const positions = site ? surfaceLayout(site) : stationArray();
+  const stations = positions.map((station, i) => {
     const dx = station.x - core.x;
     const dy = station.y - core.y;
     const radius = Math.max(0.1, Math.hypot(dx * cosTheta, dy));
@@ -235,15 +238,22 @@ function simulateDetectors(config, shower) {
     const delay = Math.max(0, ((dx + 4) * Math.sin(theta) + radius ** 2 / 30) / 0.299792458);
     return {
       ...station, id: i + 1, mu, em, total, muMean, emMean, delay,
-      triggered: total >= config.threshold,
+      triggered: inAcceptance && total >= config.threshold,
     };
   });
   const firstTime = Math.min(...stations.map(station => station.delay));
   stations.forEach(station => { station.delay -= firstTime; });
-  return {core, stations, window: Math.max(1, ...stations.map(station => station.delay))};
+  const radius = site ? Math.max(...positions.map(station => Math.hypot(station.x, station.y))) : null;
+  return {core, stations, site, inAcceptance, radius, window: Math.max(1, ...stations.map(station => station.delay))};
 }
 
 export function simulate(config) {
   const shower = simulateShower(config);
   return {config, space: simulateSpace(config), shower, detector: simulateDetectors(config, shower)};
+}
+
+export function simulateAtObservatory(event, site, zenith) {
+  const config = {...event.config, angle: zenith, height: site.altitude};
+  const shower = simulateShower(config);
+  return {config, space: event.space, shower, detector: simulateDetectors(config, shower, site)};
 }
