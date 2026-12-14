@@ -103,3 +103,10 @@ export function selectEvents(events, threshold, maxSize = 0, seed = 20261211) {
   }
   return selected.slice(0, maxSize);
 }
+
+// Assign each valid unique row before any cuts so that a threshold scan cannot change membership.
+export function partitionEvents(events, subset, seed) {
+  if (subset === 'all') return events;
+  const r = randomGenerator(seed ^ 0xf03c51af);
+  return events.filter(() => (r() < .2) === (subset === 'holdout'));
+}

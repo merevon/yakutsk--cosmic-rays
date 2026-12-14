@@ -239,7 +239,7 @@ function simulateDetectors(config, shower, site = null) {
     const depth = Math.max(0, shower.depth - along*Math.sin(theta)*airDensity(config.height)*1e5);
     const emLocal = config.az == null ? emLevel : showerProfile(depth, shower);
     // Opposite-charge muons of equal momentum, emitted at the profile peak.
-    // For B east, horizontal deflection after projection to ground is parallel to (-sin²θ sin A cos A, -cos²θ - sin²θ cos² A).
+    // Project the east-field cross product into the two shower-plane basis vectors.
     const length = shower.peak ? (shower.length-shower.peak.s)*1000 : 0;
     const shift = .299792458*(config.bEast||0)*1e-6*length**2/(2*(config.muP||100)*1000);
     const muDensity = sign => Math.pow(1+Math.max(.1,Math.hypot(

@@ -10,7 +10,7 @@ os.environ.pop("YAKUTSK_CATALOGUE", None)
 os.environ["YAKUTSK_TRIALS"] = "128"
 os.environ["MPLBACKEND"] = "Agg"
 paths = sorted((root / "notebooks").glob("*.ipynb"))
-assert len(paths) == 8
+assert len(paths) == 11
 for path in paths:
     notebook = nbformat.read(path, as_version=4)
     for cell in notebook.cells:

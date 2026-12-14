@@ -1,34 +1,68 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cosmic Ray Observatory Lab</title>
-<meta name="description" content="Trace a cosmic ray, explore the sky from three observatories and fit the direction of a simulated air shower.">
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="src/observatory/shell.css">
-<script type="module" src="src/observatory/main.mjs"></script>
-</head>
-<body>
-<header>
- <a href="#journey" class="brand">
- <svg viewBox="0 0 42 42" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
- <circle cx="21" cy="21" r="13"/><ellipse cx="21" cy="21" rx="22" ry="6" transform="rotate(-40 21 21)"/><circle cx="29" cy="6" r="3" fill="currentColor" stroke="none"/><circle cx="21" cy="21" r="3" fill="currentColor"/></svg>
- <span>Cosmic Ray <b>Observatory Lab</b></span></a>
- <div class="tools"><div id="mode"></div><select id="language-choice" aria-label="Language / Язык"><option value="en">EN</option><option value="ru">RU</option></select><button id="theme-choice"></button></div>
-</header>
-<nav id="tabs" aria-label="Workspaces / Разделы"></nav>
-<main id="lab">
- <div class="heading"><div><h1 id="title"></h1><p id="subtitle"></p></div><div class="actions" id="actions"></div></div>
- <div class="layout">
- <aside id="controls"></aside>
- <section id="center"><div id="stage"></div><div id="middle"></div></section>
- <aside id="read"></aside>
- </div>
- <section id="extra"></section>
- <div role="status" id="notice"></div>
- <footer></footer>
-</main>
-<dialog id="dialog"></dialog>
-<noscript>Enable JavaScript to run the laboratory. <a href="docs/HOW-IT-WORKS.md">Read the methods</a></noscript>
-</body></html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Cosmic Ray Observatory Lab</title>
+    <meta
+      name="description"
+      content="Trace a cosmic ray, explore the sky from three observatories and fit the direction of a simulated air shower."
+    />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="src/observatory/shell.css" />
+    <script type="module" src="src/observatory/main.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <a href="#journey" class="brand">
+        <svg
+          viewBox="0 0 42 42"
+          width="38"
+          height="38"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          aria-hidden="true"
+        >
+          <circle cx="21" cy="21" r="13" />
+          <ellipse cx="21" cy="21" rx="22" ry="6" transform="rotate(-40 21 21)" />
+          <circle cx="29" cy="6" r="3" fill="currentColor" stroke="none" />
+          <circle cx="21" cy="21" r="3" fill="currentColor" />
+        </svg>
+        <span>Cosmic Ray <b>Observatory Lab</b></span></a
+      >
+      <div class="tools">
+        <div id="mode"></div>
+        <select id="language-choice" aria-label="Language / Язык">
+          <option value="en">EN</option>
+          <option value="ru">RU</option></select
+        ><button id="theme-choice"></button>
+      </div>
+    </header>
+    <nav id="tabs" aria-label="Workspaces / Разделы"></nav>
+    <main id="lab">
+      <div class="heading">
+        <div>
+          <h1 id="title"></h1>
+          <p id="subtitle"></p>
+        </div>
+        <div class="actions" id="actions"></div>
+      </div>
+      <div class="layout">
+        <aside id="controls"></aside>
+        <section id="center">
+          <div id="stage"></div>
+          <div id="middle"></div>
+        </section>
+        <aside id="read"></aside>
+      </div>
+      <section id="extra"></section>
+      <div role="status" id="notice"></div>
+      <footer></footer>
+    </main>
+    <dialog id="dialog"></dialog>
+    <noscript
+      >Enable JavaScript to run the laboratory. <a href="docs/HOW-IT-WORKS.md">Read the methods</a></noscript
+    >
+  </body>
+</html>

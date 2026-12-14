@@ -2,7 +2,7 @@ import {inspectCatalogue} from '../research/data.mjs';
 import {local, locale, onLanguageChange} from '../ui/preferences.mjs';
 import {equatorialToGalactic} from '../sky/coordinates.mjs';
 import {observeSky} from '../sky/panels.mjs';
-import {makeDemoCatalogue, selectEvents, zenithLimit} from './catalogue.mjs';
+import {makeDemoCatalogue, selectEvents, zenithLimit, partitionEvents} from './catalogue.mjs';
 import {analyseMaps, diskKernel, makeSkyGrid} from './maps.mjs';
 import {addSurveyScale, paintSurveyMap, pixelAtPointer} from './map-view.mjs';
 import {rayleigh} from './rayleigh.mjs';
@@ -20,7 +20,9 @@ const layer = element('map-layer');
 const showArrival = element('show-arrival');
 const mcButton = element('mc-run');
 const status = element('mc-status');
-const filters = [threshold, cap, radius];
+const partition = element('partition');
+const sampleSeed = element('selection-seed');
+const filters = [threshold, cap, radius, partition, sampleSeed];
 
 let catalogue = demo;
 let audit = null;
@@ -102,6 +104,7 @@ function renderMap() {
     'Отобрано ' + numeric(filtered.length, 0) + ' · θ ≤ 60° · HEALPix Nside 16',
   );
   if (audit) element('catalogue-selection').textContent += local(' · rows / duplicates / invalid / excluded by cuts and cap ', ' · строк / повторов / ошибок / исключено отбором и лимитом ') + [audit.rows,audit.duplicates,audit.rejected,catalogue.length-filtered.length].join(' / ');
+  if (applied) element('catalogue-selection').textContent += local(' · removed by partition / cuts / cap ', ' · исключено разбиением / фильтрами / лимитом ') + Object.values(applied.exclusions).join(' / ');
   canvas.setAttribute('aria-label', mapUnit() + ' · ' + frame.selectedOptions[0].textContent);
   const overlay = element('survey-arrival-status');
   overlay.hidden = !showArrival.checked;
@@ -146,7 +149,11 @@ function renderRayleigh() {
 
 function refresh() {
   if (!filters.every(input => input.reportValidity())) return;
-  const next = selectEvents(catalogue, Number(threshold.value), Number(cap.value));
+  const seed=Number(sampleSeed.value);
+  const subset=partitionEvents(catalogue,partition.value,seed);
+  const energy=Number(threshold.value);
+  const eligible=selectEvents(subset, energy).length;
+  const next=selectEvents(subset,energy,Number(cap.value),seed);
   if (!observed || next.length !== filtered.length || next.some((event, i) => event !== filtered[i])) clearMonteCarlo();
   filtered = next;
   const nextRadius = Number(radius.value);
@@ -154,7 +161,8 @@ function refresh() {
     kernelRadius = nextRadius;
     kernel = diskKernel(grid, kernelRadius);
   }
-  applied = {kind, energy: Number(threshold.value), cap: Number(cap.value)};
+  applied = {kind, energy, cap: Number(cap.value), seed, partition:partition.value,
+    exclusions: {partition:catalogue.length-subset.length, cuts:subset.length-eligible, cap:eligible-next.length}};
   results = analyseMaps(filtered, grid, kernel);
   observed = rayleigh(filtered.map(event => event.ra));
   renderMap();
@@ -208,17 +216,17 @@ new ResizeObserver(renderMap).observe(canvas);
 function parameters() {
   return {
     catalogue: applied.kind, audit, excluded_by_cuts_and_cap: catalogue.length-filtered.length, n_events: filtered.length, zenith_max_deg: zenithLimit,
-    energy_cut_eev: applied.energy, cap: applied.cap, sampling_seed: 20261211,
+    energy_cut_eev: applied.energy, cap: applied.cap, sampling_seed: applied.seed, partition: applied.partition, exclusions: applied.exclusions,
     radius_deg: kernelRadius, nside: grid.nside,
   };
 }
 element('map-export').addEventListener('click', () => {
   const run = parameters();
-  const header = 'catalogue,n_events,energy_cut_eev,zenith_max_deg,sample_cap,sampling_seed,radius_deg,nside,frame,pixel_ring,longitude_deg,latitude_deg,count_on,exposure_fraction,relative_flux,local_significance_sigma';
+  const header = 'catalogue,n_events,energy_cut_eev,zenith_max_deg,sample_cap,sampling_seed,partition,radius_deg,nside,frame,pixel_ring,longitude_deg,latitude_deg,count_on,exposure_fraction,relative_flux,local_significance_sigma';
   const rows = grid.centers.map((eq, pixel) => {
     const center = frame.value === 'galactic' ? equatorialToGalactic(eq) : eq;
     const values = [results.count[pixel], results.exposure[pixel], results.flux[pixel], results.significance[pixel]];
-    return [run.catalogue, run.n_events, run.energy_cut_eev, run.zenith_max_deg, run.cap, run.sampling_seed,
+    return [run.catalogue, run.n_events, run.energy_cut_eev, run.zenith_max_deg, run.cap, run.sampling_seed, run.partition,
       run.radius_deg, run.nside, frame.value, pixel, center.longitude, center.latitude,
       ...values.map(value => Number.isFinite(value) ? value : '')].join(',');
   });

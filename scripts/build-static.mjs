@@ -9,7 +9,7 @@ await rm(output, {recursive: true, force: true});
 await mkdir(output);
 
 const publicFiles = [
-  ...'main.mjs geometry.mjs field.mjs transport.mjs fit.mjs reconstruction.mjs population.mjs ensemble.mjs population-worker.mjs charts.mjs timing.mjs sites.mjs sky.mjs shower.mjs exposure.mjs shell.css controls.mjs render.mjs journey.mjs'.split(' ').map(file => 'src/observatory/' + file),
+  ...'main.mjs geometry.mjs epoch.mjs learn.mjs field.mjs transport.mjs fit.mjs reconstruction.mjs population.mjs ensemble.mjs population-worker.mjs charts.mjs timing.mjs sites.mjs sky.mjs shower.mjs exposure.mjs shell.css controls.mjs render.mjs journey.mjs'.split(' ').map(file => 'src/observatory/' + file),
   'index.html', 'classic.html', 'assets/earth-day.jpg', 'styles.css', '.nojekyll',
   'guide/index.html', 'guide/guide.css', 'guide/lesson.mjs', 'docs/HOW-IT-WORKS.md', 'docs/HOW-IT-WORKS_RU.md',
   'src/app.mjs', 'src/heatmap.mjs', 'src/power-model.mjs', 'src/random.mjs',

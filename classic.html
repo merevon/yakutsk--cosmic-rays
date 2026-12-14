@@ -270,6 +270,10 @@
 
           <label for="energy-cut" data-ru="Энергия выше порога, ЭэВ">Energy strictly above, EeV</label>
           <input id="energy-cut" required type="number" min="0.1" max="1000" step="any" value="4">
+          <label for="partition" data-ru="Подвыборка до отбора">Partition before cuts</label>
+          <select id="partition"><option value="all" data-ru="Все строки">All rows</option><option value="explore" data-ru="Исследовательская (≈ 80 %)">Exploratory (≈ 80%)</option><option value="holdout" data-ru="Контрольная (≈ 20 %)">Holdout (≈ 20%)</option></select>
+          <label for="selection-seed" data-ru="Зерно разбиения и ограничения">Split and sample seed</label>
+          <input id="selection-seed" type="number" min="0" max="4294967295" step="1" value="20261211" required>
           <label for="catalogue-cap" data-ru="Ограничение выборки (0 = все)">Sample cap (0 = all)</label>
           <input id="catalogue-cap" required type="number" min="0" max="1000000" step="1" value="0">
           <label for="map-radius" data-ru="Радиус сглаживания, градусы">Smoothing radius, degrees</label>

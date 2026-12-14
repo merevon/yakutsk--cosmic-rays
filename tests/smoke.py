@@ -216,7 +216,7 @@ def research_desktop(page, url):
     page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
     page.set_default_timeout(10000)
     assert page.goto(url, wait_until="networkidle").status == 200
-    page.locator(".lab-navigation a[href='research/']").click()
+    page.locator("#tabs a[href='research/']").click()
     page.wait_for_url(url + "research/")
     page.locator("#scan-table table").wait_for()
     page.locator("#mc-required table").wait_for()
@@ -312,7 +312,7 @@ def guide(page, url):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url, wait_until="networkidle")
-    page.locator(".intro-actions a[href='guide/']").click()
+    page.locator("footer a[href='guide/']").click()
     page.wait_for_url(url + "guide/")
     page.wait_for_function("!document.querySelector('#lesson-amplitude').disabled")
     assert page.locator("h1").inner_text() == "How it works"

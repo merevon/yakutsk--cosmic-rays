@@ -39,15 +39,18 @@ jobs:
         run: |
           python scripts/reference.py --check
           python scripts/check_research.py
+          python scripts/validate_observatory.py
           python -m unittest discover -s tests -p 'test_*.py'
-      - name: Execute the eight clean research notebooks
+      - name: Execute the eleven clean research notebooks
         run: python scripts/check_notebooks.py
       - name: Unit tests and static build
         run: |
           node --test
           node scripts/build-static.mjs
       - name: Browser smoke tests at a project subpath
-        run: python tests/smoke.py
+        run: |
+          python tests/smoke.py
+          python tests/observatory_browser.py
       - name: Upload the tested Pages build
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
