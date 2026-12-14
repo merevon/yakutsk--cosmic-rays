@@ -14,7 +14,7 @@ function render(){
  const adv=$('advanced')?.open,focus=document.activeElement?.id
  current?.stop?.();observer.disconnect()
  const key=location.hash.slice(1).split('?')[0]
- if(['sky','particle','sensitivity','catalogue','rayleigh','methodology','about','results','harmonic-panel'].includes(key)){location.replace('classic.html'+location.search+location.hash);return}
+ if(['particle','sensitivity','catalogue','rayleigh','methodology','about','results','harmonic-panel'].includes(key)){location.replace('classic.html'+location.search+location.hash);return}
  const last=route;route=Object.hasOwn(pages,key)?key:'journey'
  const mod=pages[route]
  $('mode').innerHTML=['Explore|Обзор','Research|Анализ'].map((l,i)=>`<button data-do="mode${i}" aria-pressed="${Boolean(S.research)===Boolean(i)}">${t(l)}</button>`).join('')
