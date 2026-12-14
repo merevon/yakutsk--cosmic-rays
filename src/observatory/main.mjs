@@ -3,7 +3,9 @@ import {canvasContext} from '../particle/views.mjs'
 import {S,t,$,schema,esc,valid,icon,btn,help,modal,notify,download,table} from './controls.mjs'
 import journey from './journey.mjs'
 import sites from './sites.mjs'
-const pages={journey,sites}
+import sky from './sky.mjs'
+import shower from './shower.mjs'
+const pages={journey,sites,sky,shower}
 const links={'classic.html#catalogue':'Catalogue|Каталог','classic.html#rayleigh':'Anisotropy|Анизотропия','research/':'Research results|Исследования','guide/':'Guide|Руководство'}
 const initial={...S}
 let current,route,observer=new ResizeObserver(paint)
