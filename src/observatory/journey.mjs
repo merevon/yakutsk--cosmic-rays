@@ -14,6 +14,7 @@ export function event(){
 const names=['Astrophysical source|Астрофизический источник','Extragalactic propagation|Межгалактический путь','Milky Way|Млечный Путь','Solar neighbourhood|Окрестность Солнца','Earth approach|Подлёт к Земле','First interaction|Первое столкновение','Air shower|Атмосферный ливень','Ground stations|Наземные станции','Direction fit|Реконструкция','Event summary|Итог события']
 const explanations=['An accelerated nucleus leaves its source. Its rigidity controls magnetic bending.|Ускоренное ядро покидает источник. Жёсткость определяет магнитное отклонение.','Independent magnetic domains change the direction. The displayed basic path is conditioned on arrival.|Независимые области поля меняют направление. Базовая траектория построена при условии попадания на Землю.','The final Galactic segment uses a separate field and a 50 pc coherence length.|На последнем галактическом участке заданы отдельное поле и длина когерентности 50 пк.','The last segment is magnified in time. No separate heliospheric field is imposed.|Последний участок замедлен. Отдельное поле гелиосферы не задано.','Drag to rotate Earth. Select a site to inspect the local direction and zenith cut.|Вращайте Землю мышью или пальцем. Выберите установку для проверки направления и зенитного отбора.','The first interaction is sampled in column depth, not in altitude.|Первое взаимодействие разыгрывается по пройденной толще вещества.','The profile peaks at Xmax. Turquoise branches represent the electromagnetic cascade, blue tracks represent muons.|Максимум профиля соответствует Xmax. Бирюзовые ветви обозначают электромагнитный каскад, синие — мюоны.','Select a station to inspect model counts and relative delay.|Выберите станцию для просмотра модельного сигнала и задержки.','Use relative arrival times at triggered stations to recover the incoming direction.|Время срабатывания станций позволяет оценить направление прихода.','Compare magnetic deflection and the ground response. All signals are illustrative.|Сравните магнитное отклонение и отклик на земле. Сигналы учебные.']
 export const scale=['Mpc','Mpc','kpc','kpc','km','km','km','m','m','m']
+import {planar,separation} from './timing.mjs'
 import {target,selected as array,inputs,status} from "./sites.mjs"
 import {localAt,accepts} from "./geometry.mjs"
 let e,pos=4.52,speed=1,playing=false,frame,selected=1,cam,hits=[],camera='auto',last
@@ -27,17 +28,18 @@ function show(){
  $('caption').textContent=t('Schematic scales · Drag to rotate|Масштабы условны · Вращайте мышью') 
  $('scrub').value=pos;$('steps').value=i
  $('play').innerHTML=icon(playing?'pause':'play')+t(playing?'Pause|Пауза':'Play|Пуск')
+ const fitted=i>=8&&e.accessible?planar(detector.stations.filter(x=>x.triggered).map(x=>({x:x.x*1000,y:x.y*1000,time:x.delay*1000}))):null
  const st=detector.stations[selected-1]||detector.stations[0]
  $('read').innerHTML='<h2>'+icon('read')+t('Event data|Данные события')+'</h2>'+stats([
  ['Rigidity|Жёсткость',num(S.energy/ion().z)+' EV'],['Deflection|Отклонение',deg(space.arrival===null?NaN:space.arrival*180/Math.PI)],
  ['Zenith|Зенит',deg(e.dir?.theta)],['Xₘₐₓ',e.accessible?num(shower.maximum,0)+' g/cm²':'—'],['Stations ≥ cut|Станции ≥ порога',e.accessible?detector.stations.filter(s=>s.triggered).length+' / '+o.count:"—"]
- ])+(e.accessible&&i>=7?stats([['ID',st.id],['μ / EM',st.mu+' / '+st.em],['Δt',num(st.delay)+' μs']]):'')+note(status(array(),e.dir))+note(explanations[i])+(!space.valid?'<p class="warn">'+t('Small-angle limit exceeded. No predicted arrival.|Превышен предел малых углов. Прогноза прихода нет.')+'</p>':'')
+ ])+(e.accessible&&i>=7?stats([['ID',st.id],['μ / EM',st.mu+' / '+st.em],['Δt',num(st.delay)+' μs']]):'')+(i>=8&&e.accessible?(fitted?stats([['Plane θ|Плоскость θ',deg(fitted.theta)],['Δψ',deg(separation(fitted,e.dir))]]):note('No plane solution|Нет решения для плоскости')):'')+note(status(array(),e.dir))+note(explanations[i])+(!space.valid?'<p class="warn">'+t('Small-angle limit exceeded. No predicted arrival.|Превышен предел малых углов. Прогноза прихода нет.')+'</p>':'')
 }
 function draw(f){
  const i=stage(),v=pos-i,{ctx:c,width:w,height:h}=f
  const view=camera==='auto'?(i<4?2:i===4?3:i<7?4:5):+camera
  hits=[]
- c.save()
+ c.save();if(view!==3){c.fillStyle='#061322';c.fillRect(0,0,w,h)}
  if(view>=4&&!e.accessible){globe(f,cam,[site()],site());c.fillStyle="#ffd78d";c.textAlign="center";c.fillText(t(status(array(),e.dir)),w/2,h*.75)}else if(view===3){
  hits=globe(f,cam,[site()],site(),true,i===4?v:1)
  }else{
@@ -56,6 +58,8 @@ function draw(f){
  }
  }
  c.restore()
+ $('stage-name').parentElement.style.visibility=view===3?'visible':'hidden'
+ $('caption').style.visibility=view===3?'visible':'hidden'
 }
 function mount({paint}){
  e=event();center();if(selected>e.detector.stations.length)selected=1

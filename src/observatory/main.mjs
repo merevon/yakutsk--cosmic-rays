@@ -6,7 +6,8 @@ import sites from './sites.mjs'
 import sky from './sky.mjs'
 import shower from './shower.mjs'
 import population from './population.mjs'
-const pages={journey,sites,sky,shower,population}
+import fit from './fit.mjs'
+const pages={journey,sites,sky,shower,population,fit}
 const links={'classic.html#catalogue':'Catalogue|Каталог','classic.html#rayleigh':'Anisotropy|Анизотропия','research/':'Research results|Исследования','guide/':'Guide|Руководство'}
 const initial={...S}
 let current,route,observer=new ResizeObserver(paint)
