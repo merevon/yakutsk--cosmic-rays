@@ -1,5 +1,6 @@
 """Check all workspaces under a static project subpath with Chromium."""
 
+import csv
 import json
 import os
 import tempfile
@@ -92,8 +93,64 @@ def checks(browser, base):
     click("play")
     for k in ["plus", "minus", "next", "back", "reset"]:
         click(k)
+    # Even fast playback and a jump straight to the ground stop at approach.
+    p.select_option("#speed", "8")
+    click("play")
+    p.wait_for_selector("dialog[open] .fit-options")
+    assert p.input_value("#steps") == "4"
+    paused = p.input_value("#scrub")
+    p.wait_for_timeout(220)
+    assert p.input_value("#scrub") == paused
+    p.keyboard.press("Escape")
+    assert not p.locator("dialog").is_visible()
+    p.select_option("#steps", "8")
+    p.check('input[name="estimator"][value="sphere"]')
+    click("confirm-fit")
+    assert p.locator("[data-fit] tbody tr").count() == 1
+    assert "Gauss" in p.inner_text("[data-fit]")
+    click("reset")
     for i in range(10):
         p.select_option("#steps", str(i))
+        if i == 5:
+            click("confirm-fit")
+    assert p.input_value("#steps") == "9"
+
+    # Two distinct solutions for the same sky direction, with Auger below horizon.
+    click("demo-pair")
+    assert p.locator("dialog [data-receiver]").count() == 3
+    assert "Below horizon" in p.inner_text("dialog [data-receiver=auger]")
+    click("confirm-fit")
+    click("to-results")
+    assert p.locator("[data-fit]").count() == 2
+    assert p.locator("[data-fit] tbody tr").count() == 8
+    click("look-ta")
+    assert p.input_value("#f-site") == "auger"
+    assert "Telescope Array" in p.inner_text("#read")
+    click("export")
+    with p.expect_download() as downloaded:
+        click("csv")
+    rows = list(csv.DictReader(downloaded.value.path().read_text().splitlines()))
+    assert sum(r["status"] == "ok" for r in rows) == 8
+    assert {r["site"] for r in rows if r["status"] == "ok"} == {"yakutsk", "ta"}
+    assert all(r["true_ra_deg"] == "205" for r in rows)
+    click("close")
+    click("choose-fit")
+    p.check('input[name="estimator"][value="ls"]')
+    click("confirm-fit")
+    assert p.locator("[data-fit] tbody tr").count() == 2
+    p.set_viewport_size({"width": 360, "height": 800})
+    assert p.evaluate("Array.from(document.querySelectorAll('.receiver-fit .scroll')).every(e=>e.scrollWidth<=e.clientWidth+1)")
+    p.set_viewport_size({"width": 1366, "height": 768})
+    p.fill("#f-ra", "45")
+    p.locator("#f-ra").press("Tab")
+    p.fill("#f-dec", "-30")
+    p.locator("#f-dec").press("Tab")
+    click("choose-fit")
+    assert "No field of view" in p.inner_text("dialog")
+    assert p.locator("dialog .fit-options").count() == 0
+    click("close")
+    choose("site", "yakutsk")
+    choose("frame", "source")
     for k in ["1", "2", "3", "4", "5", "6", "auto"]:
         p.select_option("#camera", k)
     p.select_option("#speed", "4")

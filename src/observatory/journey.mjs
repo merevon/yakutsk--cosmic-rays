@@ -1,10 +1,11 @@
-import { defaults, simulateSpace, simulateAtObservatory } from '../particle/model.mjs';
+import { defaults, simulateSpace, pointAt } from '../particle/model.mjs';
 import { drawAtmosphere, drawDetectors, stationLocation } from '../particle/views.mjs';
 import {
   S,
   t,
   $,
   icon,
+  btn,
   primary,
   fields,
   advanced,
@@ -17,23 +18,11 @@ import {
   ion,
   modal,
 } from './controls.mjs';
-import { pointAt } from '../particle/model.mjs';
+import { observe, reconstruct, receiver } from './network.mjs';
+import { siteName, chooseFit, receiverPanel, csv, reason } from './receivers.mjs';
 import { globe, line, circle, label } from './render.mjs';
 export function config() {
   return { ...defaults, ...S, nucleus: ion(), height: site().altitude };
-}
-export function event() {
-  const c = config(),
-    space = simulateSpace(c);
-  const pt = target(S.frame, space),
-    o = array(),
-    dir = pt && localAt(o, S.utc, pt.ra, pt.dec);
-  const result = simulateAtObservatory(
-    { config: { ...c, az: dir?.az ?? 0 }, space },
-    o,
-    dir?.theta <= 80.000001 ? dir.theta : 0
-  );
-  return { ...result, dir, accessible: !!dir && accepts(o, dir.theta) };
 }
 const names = [
   'Astrophysical source|Астрофизический источник',
@@ -52,7 +41,7 @@ const explanations = [
   'Independent magnetic domains change the direction. The displayed basic path is conditioned on arrival.|Независимые области поля меняют направление. Базовая траектория построена при условии попадания на Землю.',
   'The final Galactic segment uses a separate field and a 50 pc coherence length.|На последнем галактическом участке заданы отдельное поле и длина когерентности 50 пк.',
   'The last segment is magnified in time. No separate heliospheric field is imposed.|Последний участок замедлен. Отдельное поле гелиосферы не задано.',
-  'Drag to rotate Earth. Select a site to inspect the local direction and zenith cut.|Вращайте Землю мышью или пальцем. Выберите установку для проверки направления и зенитного отбора.',
+  'Drag to rotate Earth. The flight pauses for a choice of methods.|Вращайте Землю мышью или пальцем. Перед прилётом полёт остановится для выбора метода.',
   'The first interaction is sampled in column depth, not in altitude.|Первое взаимодействие разыгрывается по пройденной толще вещества.',
   'The profile peaks at Xmax. Turquoise branches represent the electromagnetic cascade, blue tracks represent muons.|Максимум профиля соответствует Xmax. Бирюзовые ветви обозначают электромагнитный каскад, синие — мюоны.',
   'Select a station to inspect model counts and relative delay.|Выберите станцию для просмотра модельного сигнала и задержки.',
@@ -60,9 +49,27 @@ const explanations = [
   'Compare magnetic deflection and the ground response. All signals are illustrative.|Сравните магнитное отклонение и отклик на земле. Сигналы учебные.',
 ];
 export const scale = ['kpc', 'Mpc', 'kpc', 'kpc', 'km', 'km', 'km', 'm', 'm', 'm'];
-import { planar, separation } from './timing.mjs';
-import { target, selected as array, inputs, status } from './sites.mjs';
-import { localAt, accepts } from './geometry.mjs';
+
+import { target, inputs, status } from './sites.mjs';
+const approach = 4.65;
+let network,
+  confirmed = false,
+  viewing,
+  demoPending = false;
+function selectReceiver(id) {
+  e = network.find((r) => r.site.id === id && r.accessible) ?? receiver(network, S.site, S.minimum);
+  if (!e.detector?.stations[selected - 1]) selected = 1;
+  center();
+}
+function resetChoice() {
+  confirmed = false;
+  viewing = undefined;
+  selected = 1;
+  if (network) {
+    network = network.map(({ fits, ...rest }) => rest);
+    selectReceiver();
+  }
+}
 let e,
   pos = 4.52,
   speed = 1,
@@ -86,8 +93,8 @@ const modes = [
 function center() {
   cam = {
     zoom: 1,
-    lon: site().longitude + 34,
-    lat: site().latitude - 12,
+    lon: e.site.longitude + 34,
+    lat: e.site.latitude - 12,
     lite: S.lite === 'yes',
     symbol: ion().symbol + ' · ' + num(S.energy) + ' EeV',
   };
@@ -98,29 +105,26 @@ function pause() {
 }
 function show() {
   const i = stage(),
-    o = site(),
+    o = e.site,
     { space, shower, detector } = e;
   $('stage-name').textContent = t(names[i]);
   $('step').textContent = `${String(i + 1).padStart(2, '0')} / 10   ·   ${scale[i]}`;
   $('caption').textContent = t('Schematic scales · Drag to rotate|Масштабы условны · Вращайте мышью');
   $('scrub').value = pos;
   $('steps').value = i;
-  $('play').innerHTML = icon(playing ? 'pause' : 'play') + t(playing ? 'Pause|Пауза' : 'Play|Пуск');
-  const fitted =
-    i >= 8 && e.accessible
-      ? planar(
-          detector.stations
-            .filter((x) => x.triggered)
-            .map((x) => ({ x: x.x * 1000, y: x.y * 1000, time: x.delay * 1000 }))
-        )
-      : null;
-  const st = detector.stations[selected - 1] || detector.stations[0];
+  $('play').innerHTML =
+    icon(playing ? 'pause' : 'play') +
+    t(playing ? 'Pause|Пауза' : pos >= 10 ? 'Replay|Повторить' : 'Play|Пуск');
+  $('middle').innerHTML = receiverPanel(network, e, i >= 8);
+  const st = detector?.stations[selected - 1];
+  const clock = e.times?.find((p) => p.id === st?.id);
   $('read').innerHTML =
     '<h2>' +
     icon('read') +
     t('Event data|Данные события') +
     '</h2>' +
     stats([
+      ['Viewing|На экране', siteName(e)],
       ['Rigidity|Жёсткость', num(S.energy / ion().z) + ' EV'],
       ...(S.frame === 'source'
         ? [['Deflection|Отклонение', deg(space.arrival === null ? NaN : (space.arrival * 180) / Math.PI)]]
@@ -132,7 +136,7 @@ function show() {
             ['LST', num(e.dir.lst / 15) + ' h'],
           ]
         : []),
-      ['Zenith|Зенит', deg(e.dir?.theta)],
+      ['Zenith|Зенит', e.dir ? deg(e.dir.theta) : '—'],
       ['Xₘₐₓ', e.accessible ? num(shower.maximum, 0) + ' g/cm²' : '—'],
       [
         'Stations ≥ cut|Станции ≥ порога',
@@ -144,17 +148,23 @@ function show() {
           ['ID', st.id],
           ['μ / EM', st.mu + ' / ' + st.em],
           ['Δt', num(st.delay) + ' μs'],
+          ['Clock|Измерено', clock ? num(clock.time) + ' ns' : '—'],
         ])
       : '') +
-    (i >= 8 && e.accessible
-      ? fitted
-        ? stats([
-            ['Plane θ|Плоскость θ', deg(fitted.theta)],
-            ['Δψ', deg(separation(fitted, e.dir))],
+    (i >= 8 && e.fits?.length
+      ? stats(
+          e.fits.map(({ method, fit }) => [
+            {
+              ls: 'Δψ · LS|Δψ · МНК',
+              wls: 'Δψ · WLS|Δψ · ВМНК',
+              sphere: 'Δψ · Sphere|Δψ · Сфера',
+              grid: 'Δψ · Grid|Δψ · Сетка',
+            }[method],
+            fit ? num(fit.error, 4) + '°' : t('No fit|Нет решения'),
           ])
-        : note('No plane solution|Нет решения для плоскости')
+        )
       : '') +
-    note(status(array(), e.dir)) +
+    note(e.accessible ? reason(e) : status(e.site, e.dir)) +
     note(explanations[i]) +
     (S.frame === 'source' && !space.valid
       ? '<p class="warn">' +
@@ -222,13 +232,25 @@ function draw(f) {
     c.fillRect(0, 0, w, h);
   }
   if (view >= 4 && !e.accessible) {
-    globe(f, cam, [site()], site());
+    globe(
+      f,
+      cam,
+      network.map((r) => r.site),
+      e.site
+    );
     c.fillStyle = '#ffd78d';
     c.textAlign = 'center';
     c.font = '15px system-ui';
-    c.fillText(t(status(array(), e.dir)), w / 2, h * 0.75);
+    c.fillText(t(status(e.site, e.dir)), w / 2, h * 0.75);
   } else if (view === 3) {
-    hits = globe(f, cam, [site()], site(), e.accessible && S.frame === 'source', i === 4 ? v : 1);
+    hits = globe(
+      f,
+      cam,
+      network.map((r) => r.site),
+      e.site,
+      e.accessible,
+      i === 4 ? v : 1
+    );
   } else {
     c.translate(w / 2, h / 2);
     c.scale(cam.zoom, cam.zoom);
@@ -272,10 +294,13 @@ function draw(f) {
   $('stage-name').parentElement.style.visibility = view === 3 ? 'visible' : 'hidden';
   $('caption').style.visibility = view === 3 ? 'visible' : 'hidden';
 }
-function mount({ paint }) {
-  e = event();
-  center();
-  if (selected > e.detector.stations.length) selected = 1;
+function mount({ paint, render }) {
+  const c = config(),
+    space = simulateSpace(c);
+  network = observe(c, space, target(S.frame, space));
+  if (confirmed) network = reconstruct(network, S, S.journeyMethod);
+  if (!confirmed && pos > approach) pos = approach;
+  selectReceiver(viewing);
   $('controls').innerHTML =
     '<h2>' +
     icon('settings') +
@@ -284,6 +309,7 @@ function mount({ paint }) {
     primary() +
     fields('distance', 'site') +
     inputs() +
+    btn('demo-pair', 'Example · two arrays|Пример · две установки', 'sites') +
     advanced(
       fields(
         'frame',
@@ -295,6 +321,9 @@ function mount({ paint }) {
         'coherence',
         'seed',
         'threshold',
+        'minimum',
+        'height',
+        'noise',
         'lite'
       )
     );
@@ -309,44 +338,128 @@ function mount({ paint }) {
     center();
     paint();
   };
+  function play() {
+    camera = 'auto';
+    $('camera').value = camera;
+    playing = true;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+    show();
+  }
+  function ask(destination, continueFlight) {
+    pause();
+    if (!confirmed) pos = approach;
+    show();
+    paint();
+    chooseFit(network, e, () => {
+      network = reconstruct(network, S, S.journeyMethod);
+      confirmed = true;
+      viewing = undefined;
+      selectReceiver();
+      pos = destination;
+      if (continueFlight) play();
+      else show();
+      paint();
+    });
+  }
   function seek(v) {
     pause();
-    pos = Math.min(10, Math.max(0, v));
+    const next = Math.min(10, Math.max(0, v));
+    if (next < approach && confirmed) resetChoice();
+    if (next >= approach && !confirmed) return ask(next, false);
+    pos = next;
     show();
     paint();
   }
   $('steps').onchange = (ev) => seek(+ev.target.value + 0.55);
   $('scrub').oninput = (ev) => seek(+ev.target.value);
   function tick(now) {
+    if ($('dialog').open) {
+      last = now;
+      frame = requestAnimationFrame(tick);
+      return;
+    }
     const prev = stage();
-    pos = Math.min(10, pos + (Math.min(100, now - last) * speed) / 3600);
+    const next = Math.min(10, pos + (Math.min(100, now - last) * speed) / 3600);
+    if (!confirmed && next >= approach) return ask(approach, true);
+    pos = next;
     last = now;
     if (pos === 10) pause();
     if (prev !== stage() || !playing) show();
     paint();
     if (playing) frame = requestAnimationFrame(tick);
+    else if (pos === 10 && $('middle').getBoundingClientRect().top > window.innerHeight * 0.65)
+      $('middle').scrollIntoView({ block: 'start' });
   }
-  show();
+  if (demoPending) {
+    demoPending = false;
+    ask(approach, true);
+  } else show();
   return {
     draw,
-    view: () => ({ pos, speed, camera, selected }),
+    view: () => ({ pos, speed, camera, selected, confirmed, viewing }),
     stop: pause,
+    before(key) {
+      if (key === 'lite') return;
+      if (confirmed) {
+        confirmed = false;
+        pos = 4.52;
+      }
+      viewing = undefined;
+      selected = 1;
+    },
     act(k) {
-      if (k === 'play') {
-        if (playing) pause();
-        else {
-          if (pos >= 10 || pos === 4.52) pos = S.frame === 'source' ? 0 : 4;
-          camera = 'auto';
-          $('camera').value = camera;
-          playing = true;
-          last = performance.now();
-          frame = requestAnimationFrame(tick);
-        }
+      if (k === 'demo-pair') {
+        $('dialog').close();
+        Object.assign(S, {
+          site: 'auger',
+          frame: 'sky',
+          ra: 205,
+          dec: 65,
+          utc: '2025-01-01T17:00',
+          seed: 42,
+          nucleus: 'proton',
+          energy: 50,
+          minimum: 4,
+          threshold: 3,
+          height: 20,
+          noise: 10,
+          bEast: 0,
+          journeyMethod: 'all',
+        });
+        confirmed = false;
+        viewing = undefined;
+        selected = 1;
+        pos = 4.52;
+        camera = 'auto';
+        demoPending = true;
+        render();
+      } else if (k === 'to-results') {
+        seek(9.55);
+        $('middle').scrollIntoView({ block: 'start' });
+      } else if (k === 'choose-fit') {
+        ask(confirmed ? pos : approach, playing || !confirmed);
+      } else if (k.startsWith('look-')) {
+        viewing = k.slice(5);
+        selected = 1;
+        selectReceiver(viewing);
         show();
+        paint();
+      } else if (k === 'play') {
+        if (playing) {
+          pause();
+          show();
+        } else {
+          if (pos >= 10 || pos === 4.52) {
+            resetChoice();
+            pos = S.frame === 'source' ? 0 : 4;
+          }
+          play();
+        }
       } else if (k === 'back') seek(stage() - 1 + 0.55);
       else if (k === 'next') seek(stage() + 1 + 0.55);
       else if (k === 'reset') {
-        center();
+        resetChoice();
         camera = 'auto';
         $('camera').value = camera;
         seek(0);
@@ -362,7 +475,9 @@ function mount({ paint }) {
     },
     click(x, y) {
       const hit = hits.find((v) => Math.hypot(x - v.x, y - v.y) < 15);
-      if (hit?.id) {
+      if (hit?.site && network.some((r) => r.site.id === hit.site.id && r.accessible)) {
+        this.act('look-' + hit.site.id);
+      } else if (hit?.id) {
         selected = hit.id;
         show();
         paint();
@@ -376,13 +491,13 @@ function mount({ paint }) {
         );
       }
     },
-    data: () => [
-      ['E_EeV', 'A', 'Z', 'theta_deg', 'Xmax_g_cm2', 'seed'],
-      [S.energy, ion().a, ion().z, e.dir?.theta, e.accessible ? e.shower.maximum : null, S.seed],
-    ],
+    data: () => csv(network, stage() >= 8),
   };
 }
 function resume(v) {
+  confirmed = v?.confirmed === true;
+  viewing = typeof v?.viewing === 'string' ? v.viewing : undefined;
+  pos = 4.52;
   if (!v) return;
   if (Number.isFinite(v.pos) && v.pos >= 0 && v.pos <= 10) pos = v.pos;
   if ([0.25, 0.5, 1, 2, 4, 8].includes(v.speed)) speed = v.speed;
@@ -392,6 +507,6 @@ function resume(v) {
 export default {
   resume,
   title: 'Particle journey|Путь частицы',
-  desc: 'Trace a cosmic ray from its source to an air shower and a detector array.|Проследите путь ядра от источника до ливня и наземных детекторов.',
+  desc: 'Launch a particle, choose a reconstruction method and compare the arrays in view.|Запустите частицу, выберите метод реконструкции и сравните установки в зоне видимости.',
   mount,
 };
