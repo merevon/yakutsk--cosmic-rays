@@ -794,3 +794,191 @@ nav a {
   touch-action: auto;
   cursor: default;
 }
+
+/* Journey: shared direction and separate detector readouts. */
+.receivers,
+.receiver-fit {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.receivers h2 {
+  margin: 0;
+}
+.receivers .row {
+  justify-content: flex-start;
+}
+.receivers > .row:first-child {
+  justify-content: space-between;
+}
+.receivers .scroll {
+  max-height: none;
+}
+.receivers td,
+.receivers th {
+  font-size: 13px;
+  padding: 8px 6px;
+}
+.receivers td:nth-child(4) {
+  color: var(--accent);
+}
+.receiver-fit {
+  gap: 5px;
+}
+.receiver-fit .row {
+  justify-content: space-between;
+}
+.coverage {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.coverage > div {
+  background: var(--box);
+  border-left: 3px solid var(--edge);
+  border-radius: 6px;
+  padding: 9px 10px;
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  font-size: 14px;
+}
+.coverage .active {
+  border-color: var(--accent);
+}
+.coverage span {
+  font: 13px var(--mono);
+  color: var(--muted);
+}
+.coverage small,
+.fit-option small {
+  font-size: 13px;
+  line-height: 1.35;
+}
+.fit-options {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.fit-options legend {
+  font-weight: 600;
+  padding: 0 0 8px;
+}
+.fit-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--edge);
+  padding: 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.fit-option:first-of-type {
+  grid-column: 1/-1;
+}
+.fit-option:hover,
+.fit-option:has(:checked) {
+  border-color: var(--accent);
+  background: var(--hover);
+}
+.fit-option input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  flex-shrink: 0;
+}
+.fit-option span {
+  display: grid;
+  gap: 3px;
+}
+dialog:has(.fit-options) {
+  max-width: min(660px, 94vw);
+  max-height: 94dvh;
+}
+dialog .stack > * {
+  min-width: 0;
+}
+@media (max-width: 570px) {
+  .fit-options,
+  .coverage {
+    grid-template-columns: 1fr;
+  }
+  .coverage > div {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 1px;
+    padding: 6px 9px;
+  }
+  .coverage small {
+    grid-column: 1/-1;
+  }
+  .fit-option {
+    padding: 8px;
+  }
+  dialog:has(.fit-options) .stack {
+    gap: 9px;
+  }
+}
+.receivers {
+  container-type: inline-size;
+}
+.compact-label {
+  display: none;
+}
+@container (max-width:615px) {
+  .receiver-fit table,
+  .receiver-fit tbody {
+    display: block;
+  }
+  .receiver-fit thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .receiver-fit tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--edge);
+    padding-block: 7px;
+    gap: 6px;
+  }
+  .receiver-fit td {
+    border: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding: 0;
+  }
+  .receiver-fit td:first-child {
+    grid-column: 1/-1;
+    font: 600 14px system-ui;
+  }
+  .compact-label {
+    display: block;
+    color: var(--muted);
+    font: 12px system-ui;
+  }
+}
+dialog [data-do='confirm-fit'] {
+  position: sticky;
+  bottom: 0;
+  box-shadow: 0 6px 0 6px var(--panel);
+}
+@media (max-width: 570px) {
+  dialog:has(.fit-options) {
+    padding: 12px;
+  }
+  .fit-options legend {
+    font-size: 14px;
+  }
+  .fit-option small {
+    font-size: 12px;
+  }
+}

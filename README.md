@@ -8,7 +8,7 @@
 
 ## Start an experiment
 
-- **Particle journey** connects a seeded, conditional trajectory to UTC, the rotating Earth, the atmosphere and a schematic surface array. Follow ten stages, replay a seed or change the arrival direction.
+- **Particle journey** connects a seeded, conditional trajectory to UTC, the rotating Earth, the atmosphere and a schematic surface array. At Earth approach choose one of four estimators or compare them on identical station times. Each array in view gets its own simulated shower at the common direction and UTC. Try **Example · two arrays** for automatic fallback from Pierre Auger to Yakutsk and a second fit at Telescope Array. [Timing and selection details](docs/RECONSTRUCTION.md)
 - **Observatories and sky exposure** compare Yakutsk, Pierre Auger and Telescope Array. Select a cap, inspect its solid angle, compare simultaneous access with daily coverage and apply distinct Auger cuts.
 - **Air showers and reconstruction** compare seven inclinations and recover arrival angles from timestamps. Change the layout, move the core, vary jitter or remove stations. Inspect residuals and angular errors.
 - **Population and fields** simulate up to 100000 independent candidates per site in a worker or compare small-angle transport with free forward and backward Boris integration.
@@ -26,7 +26,7 @@ python -m http.server 3000 --directory dist
 
 Open http://localhost:3000/. The build replaces dist/ from a public allowlist. GitHub Pages serves the version on main after the verification workflow succeeds. To inspect an unmerged branch run it locally.
 
-**Locally verified** · 48 JS tests · 6 Python tests · 11 executed notebooks · both Chromium suites including 160 workspace, viewport, language and theme combinations. See [measurements, commands and tolerances](docs/VALIDATION.md). [Before](docs/screenshots/before-1366.png) · [Phone](docs/screenshots/journey-360.png) · [Exposure](docs/screenshots/sky-1366.png) · [Fit](docs/screenshots/fit-1366.png)
+**Locally verified** · 52 JS tests · 6 Python tests · 11 executed notebooks · both Chromium suites including 160 workspace, viewport, language and theme combinations. See [measurements, commands and tolerances](docs/VALIDATION.md). [Before](docs/screenshots/before-1366.png) · [Phone](docs/screenshots/journey-360.png) · [Exposure](docs/screenshots/sky-1366.png) · [Fit](docs/screenshots/fit-1366.png)
 
 ## Architecture
 
@@ -38,7 +38,7 @@ flowchart TD
   T -->|conditional only| G
   G --> X["HEALPix · ROI · time intervals"]
   G --> S["Sphere atmosphere · educational signals"]
-  S --> J["Journey plane fit"]
+  S --> J["Journey · four estimators per eligible array"]
   C --> F["Known-core timing experiment · LS / WLS / sphere / grid"]
   C --> W["Worker · model populations and selection"]
   CSV["Local files only"] --> L["classic.html and research/ · audit, maps and Rayleigh"]

@@ -27,6 +27,7 @@ The saved state includes inactive alternatives. For a preset nucleus the A and Z
 | sample | Auger selection | vertical | 0° ≤ θ ≤ 60° · 60° < θ ≤ 80° · 0° ≤ θ ≤ 80° | 60° belongs to the lower bin only. No expansion at other arrays. |
 | comparison | Comparison | coverage | A · Same geometry · B · Same source · C · Shared sky | A fixes local angles. B resamples the same source. C compares one direction. |
 | pace | UTC min / s | 15 | 1 … 240 | Accelerated clock, minutes per real second. |
+| journeyMethod | Journey fit | all | Compare all four · Plane · LS · Plane · WLS (χ²) · Sphere · Gauss–Newton · Sphere · grid search | Use the same station times for all fits. |
 | trace | Mode | basic | Basic · conditional · Boris · forward · Boris · backtrack | Basic targets Earth. Forward and back integrate a free initial-value problem. |
 | hostField | Source galaxy · μG | 0 | 0 … 20 | Basic RMS over the first 8 kpc or less. Zero disables it. |
 | bx | Bₓ · nG | 0 | -100 … 100 | Static field toward RA 0°, Dec 0°. |
