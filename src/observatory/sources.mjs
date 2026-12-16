@@ -19,6 +19,7 @@ import { galacticFrame } from './epoch.mjs';
 import { circle, label, line } from './render.mjs';
 import { atnfPaper, hillasPaper, sources } from './source-catalogue.mjs';
 import { diagonal, eeVPerMicrogaussKpc, hillas } from './hillas.mjs';
+import { sourceViews, spectrumFields, spectrumView } from './spectrum-view.mjs';
 import journey from './journey.mjs';
 
 const customName = 'Hypothetical source|Гипотетический источник';
@@ -186,7 +187,7 @@ function drawHillas({ ctx, width, height }, scenario) {
   circle(ctx, px(x), py(y), 9, chartColors.point, true);
 }
 
-function mount() {
+function mount({ render }) {
   const object = getSource();
   const gal = galactic(object);
   const scenario = {
@@ -197,6 +198,10 @@ function mount() {
     energy: S.hillasEnergy,
   };
   const result = hillas(scenario);
+  const spectrum =
+    S.sourceView === 'spectrum'
+      ? spectrumView(result.estimate, S.astroSource === 'custom' ? 'custom' : object.name)
+      : null;
   const isCustom = S.astroSource === 'custom';
   const canFly = object.distanceKpc >= 10;
   const entries = Object.entries(sources);
@@ -214,9 +219,9 @@ function mount() {
     '</h2>' +
     fields('astroSource') +
     (isCustom ? pair('customSourceRa', 'customSourceDec') + fields('customSourceKpc') : '') +
-    pair('hillasField', 'hillasRadius') +
-    pair('hillasCharge', 'hillasBeta') +
-    fields('hillasEnergy') +
+    (spectrum
+      ? spectrumFields()
+      : pair('hillasField', 'hillasRadius') + pair('hillasCharge', 'hillasBeta') + fields('hillasEnergy')) +
     btn('check-coverage', 'Check sky coverage|Проверить видимость', 'sky') +
     (canFly ? btn('launch-from', 'Load into particle journey|Задать в «Пути частицы»', 'journey') : '') +
     (!canFly
@@ -227,41 +232,56 @@ function mount() {
         '</small>'
       : '');
 
+  const views = Object.entries(sourceViews)
+    .map(
+      ([id, name]) =>
+        `<button id="source-view-${id}" data-do="source-view-${id}" aria-pressed="${S.sourceView === id}">${t(name)}</button>`
+    )
+    .join('');
   $('stage').innerHTML =
+    `<div class="source-view-controls" role="group" aria-label="${t('Source experiment|Опыт с источником')}">${views}</div>` +
     '<div class="hillas-plot">' +
-    canvas('Hillas diagram on logarithmic axes|Диаграмма Хилласа в логарифмических координатах') +
-    '<div class="hillas-key">' +
-    '<span class="hillas-confinement">' +
-    t('rL = R · confinement|rL = R · удержание') +
-    '</span>' +
-    '<span class="hillas-acceleration">' +
-    t('E = βZeBRc · acceleration scale|E = βZeBRc · оценка энергии') +
-    '</span>' +
-    '<span class="hillas-point">' +
-    t('Current B and R|Текущие B и R') +
-    '</span></div></div>';
+    canvas(
+      spectrum
+        ? 'Source spectra on logarithmic axes|Спектры источника в логарифмических координатах'
+        : 'Hillas diagram on logarithmic axes|Диаграмма Хилласа в логарифмических координатах'
+    ) +
+    (spectrum
+      ? spectrum.legend
+      : '<div class="hillas-key">' +
+        '<span class="hillas-confinement">' +
+        t('rL = R · confinement|rL = R · удержание') +
+        '</span>' +
+        '<span class="hillas-acceleration">' +
+        t('E = βZeBRc · acceleration scale|E = βZeBRc · оценка энергии') +
+        '</span>' +
+        '<span class="hillas-point">' +
+        t('Current B and R|Текущие B и R') +
+        '</span></div>') +
+    '</div>';
 
-  $('middle').innerHTML =
-    '<section class="card hillas-interpretation"><h2>' +
-    t('Hillas criterion|Критерий Хилласа') +
-    '</h2>' +
-    '<p class="' +
-    verdictClass +
-    '" aria-live="polite">' +
-    t(verdict) +
-    '</p>' +
-    stats([
-      ['Confinement energy · EeV|Энергия удержания · ЭэВ', quantity(result.confinement)],
-      ['Hillas estimate · EeV|Оценка Хилласа · ЭэВ', quantity(result.estimate)],
-      [
-        'Gyroradius at test energy · kpc|Ларморовский радиус при заданной энергии · кпк',
-        quantity(result.gyroradius),
-      ],
-    ]) +
-    note(scenarioNote) +
-    '<p><a href="' +
-    hillasPaper +
-    '">Hillas (1984)</a></p></section>';
+  $('middle').innerHTML = spectrum
+    ? spectrum.summary
+    : '<section class="card hillas-interpretation"><h2>' +
+      t('Hillas criterion|Критерий Хилласа') +
+      '</h2>' +
+      '<p class="' +
+      verdictClass +
+      '" aria-live="polite">' +
+      t(verdict) +
+      '</p>' +
+      stats([
+        ['Confinement energy · EeV|Энергия удержания · ЭэВ', quantity(result.confinement)],
+        ['Hillas estimate · EeV|Оценка Хилласа · ЭэВ', quantity(result.estimate)],
+        [
+          'Gyroradius at test energy · kpc|Ларморовский радиус при заданной энергии · кпк',
+          quantity(result.gyroradius),
+        ],
+      ]) +
+      note(scenarioNote) +
+      '<p><a href="' +
+      hillasPaper +
+      '">Hillas (1984)</a></p></section>';
 
   $('read').innerHTML =
     '<h2 id="astro-object">' +
@@ -338,47 +358,55 @@ function mount() {
     '</small></section>';
 
   return {
-    draw: (frame) => drawHillas(frame, scenario),
-    data: () => [
-      [
-        'source',
-        'ra_j2000_deg',
-        'dec_j2000_deg',
-        'gal_l_deg',
-        'gal_b_deg',
-        'distance_kpc',
-        'B_microgauss',
-        'R_kpc',
-        'Z',
-        'beta',
-        'test_energy_EeV',
-        'confinement_EeV',
-        'hillas_EeV',
-        'gyroradius_kpc',
-        'confined',
-        'below_beta_bound',
-      ],
-      [
-        isCustom ? 'custom' : object.name,
-        object.ra,
-        object.dec,
-        gal.longitude,
-        gal.latitude,
-        object.distanceKpc,
-        scenario.field,
-        scenario.radius,
-        scenario.charge,
-        scenario.beta,
-        scenario.energy,
-        result.confinement,
-        result.estimate,
-        result.gyroradius,
-        result.confined,
-        result.withinEstimate,
-      ],
-    ],
+    draw: spectrum ? spectrum.draw : (frame) => drawHillas(frame, scenario),
+    data: spectrum
+      ? spectrum.data
+      : () => [
+          [
+            'source',
+            'ra_j2000_deg',
+            'dec_j2000_deg',
+            'gal_l_deg',
+            'gal_b_deg',
+            'distance_kpc',
+            'B_microgauss',
+            'R_kpc',
+            'Z',
+            'beta',
+            'test_energy_EeV',
+            'confinement_EeV',
+            'hillas_EeV',
+            'gyroradius_kpc',
+            'confined',
+            'below_beta_bound',
+          ],
+          [
+            isCustom ? 'custom' : object.name,
+            object.ra,
+            object.dec,
+            gal.longitude,
+            gal.latitude,
+            object.distanceKpc,
+            scenario.field,
+            scenario.radius,
+            scenario.charge,
+            scenario.beta,
+            scenario.energy,
+            result.confinement,
+            result.estimate,
+            result.gyroradius,
+            result.confined,
+            result.withinEstimate,
+          ],
+        ],
     act(action) {
-      if (action.startsWith('astro-') && Object.hasOwn(sources, action.slice(6))) {
+      if (action.startsWith('source-view-')) {
+        const view = action.slice('source-view-'.length);
+        if (!Object.hasOwn(sourceViews, view) || S.sourceView === view) return;
+        S.sourceView = view;
+        render();
+        $('source-view-' + view).focus({ preventScroll: true });
+      } else if (action.startsWith('astro-') && Object.hasOwn(sources, action.slice(6))) {
         const input = $('f-astroSource');
         input.value = action.slice(6);
         input.dispatchEvent(new Event('change', { bubbles: true }));

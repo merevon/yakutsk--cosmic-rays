@@ -28,6 +28,11 @@ The saved state includes inactive alternatives. For a preset nucleus the A and Z
 | comparison | Comparison | coverage | A · Same geometry · B · Same source · C · Shared sky | A fixes local angles. B resamples the same source. C compares one direction. |
 | pace | UTC min / s | 15 | 1 … 240 | Accelerated clock, minutes per real second. |
 | journeyMethod | Journey fit | all | Compare all four · Plane · LS · Plane · WLS (χ²) · Sphere · Gauss–Newton · Sphere · grid search | Use the same station times for all fits. |
+| sourceView | Source experiment | hillas | Hillas criterion · Source spectrum | Switch between confinement and emission. |
+| injectionIndex | Spectral index γ | 2 | 0 … 5 | Both spectra have the same low-energy power-law index. |
+| injectionCutoff | Cutoff Ecut · EeV | 100 | 0.1 … 1000 | Characteristic energy of the exponential suppression. |
+| injectionMin | E min · EeV | 1 | 0.1 … 1000 | Lower bound of the normalization and plotted range. |
+| injectionMax | E max · EeV | 1000 | 0.1 … 1000 | Upper bound of the normalization and plotted range. |
 | astroSource | Object | m82 | M82 · Centaurus A · M87 · NGC 253 · Crab · J0534+2200 · Vela · J0835−4510 · Geminga · J0633+1746 · Hypothetical source | Published coordinates and distance, or a hypothetical object. |
 | customSourceRa | RA J2000 · ° | 125 | 0 … 360 | Right ascension of the hypothetical source. |
 | customSourceDec | Dec J2000 · ° | 45 | -90 … 90 | Declination of the hypothetical source. |

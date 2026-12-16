@@ -1035,3 +1035,24 @@ dialog [data-do='confirm-fit'] {
     margin-top: 0;
   }
 }
+.source-view-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+}
+.source-view-controls button {
+  flex: 1;
+}
+.spectrum-key .spectrum-power::before {
+  border-color: #3994cd;
+  border-top-style: dashed;
+}
+.spectrum-summary small {
+  display: block;
+  margin: 12px 0;
+}
+.spectrum-summary td,
+.spectrum-summary th {
+  white-space: normal;
+}

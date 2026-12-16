@@ -85,6 +85,29 @@ def checks(browser, base):
     p.set_viewport_size({"width": 1366, "height": 768})
     p.select_option("#language-choice", "en")
     go("sources")
+    click("source-view-spectrum")
+    assert p.get_attribute("#source-view-spectrum", "aria-pressed") == "true"
+    assert "12.41%" in p.inner_text("#middle")
+    assert "0.69%" in p.inner_text("#middle")
+    p.locator("#f-injectionMax").fill("40")
+    p.locator("#f-injectionMax").press("Tab")
+    assert p.locator("#middle tbody tr").nth(1).inner_text().endswith("0%\t0%")
+    p.locator("#f-injectionMin").fill("40")
+    p.locator("#f-injectionMin").press("Tab")
+    assert "lower energy" in p.inner_text("#middle")
+    p.locator("#f-injectionMin").fill("1")
+    p.locator("#f-injectionMin").press("Tab")
+    click("export")
+    with p.expect_download() as downloaded:
+        click("csv")
+    injected = list(csv.DictReader(downloaded.value.path().read_text().splitlines()))
+    assert len(injected) == 121
+    assert float(injected[-1]["energy_EeV"]) == 40
+    assert float(injected[0]["hillas_EeV"]) > 9
+    assert float(injected[0]["cutoff_fraction_above_50"]) == 0
+    click("close")
+    click("source-view-hillas")
+    go("sources")
     assert p.locator("#extra tbody tr").count() == 7
     assert "exceeds" in p.inner_text("#middle .warn")
     p.locator("#f-hillasBeta").fill("1")
