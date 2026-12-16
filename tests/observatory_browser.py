@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright
 root = Path(__file__).resolve().parents[1]
 screens = os.environ.get("LAB_SCREENS")
 sizes = [(360, 800), (768, 1024), (1366, 768), (1920, 1080), (2560, 1440)]
-routes = ["journey", "sites", "sky", "shower", "population", "fit", "field", "learn"]
+routes = ["journey", "sources", "sites", "sky", "shower", "population", "fit", "field", "learn"]
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -84,7 +84,65 @@ def checks(browser, base):
         print(w, h, "passed", flush=True)
     p.set_viewport_size({"width": 1366, "height": 768})
     p.select_option("#language-choice", "en")
-    go("journey")
+    go("sources")
+    click("source-view-spectrum")
+    assert p.get_attribute("#source-view-spectrum", "aria-pressed") == "true"
+    assert "12.41%" in p.inner_text("#middle")
+    assert "0.69%" in p.inner_text("#middle")
+    p.locator("#f-injectionMax").fill("40")
+    p.locator("#f-injectionMax").press("Tab")
+    assert p.locator("#middle tbody tr").nth(1).inner_text().endswith("0%\t0%")
+    p.locator("#f-injectionMin").fill("40")
+    p.locator("#f-injectionMin").press("Tab")
+    assert "lower energy" in p.inner_text("#middle")
+    p.locator("#f-injectionMin").fill("1")
+    p.locator("#f-injectionMin").press("Tab")
+    click("export")
+    with p.expect_download() as downloaded:
+        click("csv")
+    injected = list(csv.DictReader(downloaded.value.path().read_text().splitlines()))
+    assert len(injected) == 121
+    assert float(injected[-1]["energy_EeV"]) == 40
+    assert float(injected[0]["hillas_EeV"]) > 9
+    assert float(injected[0]["cutoff_fraction_above_50"]) == 0
+    click("close")
+    click("source-view-hillas")
+    go("sources")
+    assert p.locator("#extra tbody tr").count() == 7
+    assert "exceeds" in p.inner_text("#middle .warn")
+    p.locator("#f-hillasBeta").fill("1")
+    p.locator("#f-hillasBeta").press("Tab")
+    assert "within both" in p.inner_text("#middle .accent")
+    choose("astroSource", "vela")
+    assert p.locator('[data-do="launch-from"]').count() == 0
+    click("check-coverage")
+    p.wait_for_selector('nav a[href="#sky"][aria-current]')
+    assert abs(float(p.input_value("#f-ra")) - 128.8359) < 1
+
+    go("sources")
+    click("astro-m87")
+    assert p.input_value("#f-astroSource") == "m87"
+    click("launch-from")
+    p.wait_for_selector('nav a[href="#journey"][aria-current]')
+    assert p.input_value("#f-distance") == "16.7"
+    go("sources")
+    choose("astroSource", "custom")
+    p.locator("#f-customSourceRa").fill("250")
+    p.locator("#f-customSourceRa").press("Tab")
+    click("export")
+    with p.expect_download() as downloaded:
+        click("csv")
+    source_row = next(csv.DictReader(downloaded.value.path().read_text().splitlines()))
+    assert source_row["source"] == "custom"
+    assert float(source_row["ra_j2000_deg"]) == 250
+    assert float(source_row["beta"]) == 1
+    click("close")
+    choose("astroSource", "m82")
+    go("sources")
+    if screens:
+        p.screenshot(path=str(Path(screens) / "sources-1366.png"), full_page=True)
+    p.goto(base + "#journey", wait_until="networkidle")
+    p.reload(wait_until="networkidle")
     click("mode1")
     p.locator(".help").first.click()
     click("close")
@@ -257,7 +315,7 @@ def checks(browser, base):
         click("answer")
         assert p.locator("#read table").count() == 1
     assert not errors, errors
-    print("160 combinations and interactions passed")
+    print("180 combinations and interactions passed")
 
 
 with tempfile.TemporaryDirectory() as tmp:

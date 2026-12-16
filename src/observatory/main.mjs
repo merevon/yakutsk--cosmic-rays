@@ -9,7 +9,8 @@ import population from './population.mjs';
 import fit from './fit.mjs';
 import field from './field.mjs';
 import learn from './learn.mjs';
-const pages = { journey, sites, sky, shower, population, fit, field, learn };
+import sources from './sources.mjs';
+const pages = { journey, sources, sites, sky, shower, population, fit, field, learn };
 const links = { 'classic.html#rayleigh': 'Anisotropy|Анизотропия', 'research/': 'Results|Результаты' };
 const initial = { ...S };
 let current,
@@ -48,6 +49,7 @@ function render() {
   const last = route;
   route = Object.hasOwn(pages, key) ? key : 'journey';
   const mod = pages[route];
+  $('lab').dataset.section = route;
   $('mode').innerHTML = ['Explore|Обзор', 'Research|Анализ']
     .map(
       (l, i) =>

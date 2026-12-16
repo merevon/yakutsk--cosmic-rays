@@ -9,6 +9,7 @@
 ## Start an experiment
 
 - **Particle journey** connects a seeded, conditional trajectory to UTC, the rotating Earth, the atmosphere and a schematic surface array. At Earth approach choose one of four estimators or compare them on identical station times. Each array in view gets its own simulated shower at the common direction and UTC. Try **Example · two arrays** for automatic fallback from Pierre Auger to Yakutsk and a second fit at Telescope Array. [Timing and selection details](docs/RECONSTRUCTION.md)
+- **Sources** includes four nearby galaxies, three pulsars and a custom object. Compare the normalized power-law and cutoff spectra, try a Hillas diagram and send an object to the existing sky explorer. [V3 audit and implementation order](docs/AUDIT_V3.md)
 - **Observatories and sky exposure** compare Yakutsk, Pierre Auger and Telescope Array. Select a cap, inspect its solid angle, compare simultaneous access with daily coverage and apply distinct Auger cuts.
 - **Air showers and reconstruction** compare seven inclinations and recover arrival angles from timestamps. Change the layout, move the core, vary jitter or remove stations. Inspect residuals and angular errors.
 - **Population and fields** simulate up to 100000 independent candidates per site in a worker or compare small-angle transport with free forward and backward Boris integration.

@@ -10,13 +10,13 @@ await mkdir(output);
 
 const publicFiles = [
   'CITATION.cff',
-  ...'PHYSICS RECONSTRUCTION SKY-EXPOSURE INCLINED-SHOWERS SIMULATION-METHODS VALIDATION LIMITATIONS EXPERIMENTS PARAMETERS PARAMETERS_RU'
+  ...'PHYSICS RECONSTRUCTION SKY-EXPOSURE INCLINED-SHOWERS SIMULATION-METHODS VALIDATION LIMITATIONS EXPERIMENTS PARAMETERS PARAMETERS_RU AUDIT_V3'
     .split(' ')
     .map((file) => 'docs/' + file + '.md'),
   ...'before-360 before-1366 journey-1366 journey-360 sky-1366 fit-1366'
     .split(' ')
     .map((file) => 'docs/screenshots/' + file + '.png'),
-  ...'main.mjs geometry.mjs epoch.mjs learn.mjs field.mjs transport.mjs fit.mjs reconstruction.mjs population.mjs ensemble.mjs population-worker.mjs charts.mjs timing.mjs sites.mjs sky.mjs shower.mjs exposure.mjs shell.css controls.mjs render.mjs journey.mjs network.mjs receivers.mjs'
+  ...'main.mjs geometry.mjs epoch.mjs learn.mjs field.mjs transport.mjs fit.mjs reconstruction.mjs population.mjs ensemble.mjs population-worker.mjs charts.mjs timing.mjs sites.mjs sky.mjs shower.mjs exposure.mjs shell.css controls.mjs render.mjs journey.mjs network.mjs receivers.mjs sources.mjs source-catalogue.mjs hillas.mjs source-spectrum.mjs spectrum-view.mjs'
     .split(' ')
     .map((file) => 'src/observatory/' + file),
   'index.html',

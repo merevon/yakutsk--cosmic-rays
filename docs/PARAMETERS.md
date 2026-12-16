@@ -28,6 +28,20 @@ The saved state includes inactive alternatives. For a preset nucleus the A and Z
 | comparison | Comparison | coverage | A · Same geometry · B · Same source · C · Shared sky | A fixes local angles. B resamples the same source. C compares one direction. |
 | pace | UTC min / s | 15 | 1 … 240 | Accelerated clock, minutes per real second. |
 | journeyMethod | Journey fit | all | Compare all four · Plane · LS · Plane · WLS (χ²) · Sphere · Gauss–Newton · Sphere · grid search | Use the same station times for all fits. |
+| sourceView | Source experiment | hillas | Hillas criterion · Source spectrum | Switch between confinement and emission. |
+| injectionIndex | Spectral index γ | 2 | 0 … 5 | Both spectra have the same low-energy power-law index. |
+| injectionCutoff | Cutoff Ecut · EeV | 100 | 0.1 … 1000 | Characteristic energy of the exponential suppression. |
+| injectionMin | E min · EeV | 1 | 0.1 … 1000 | Lower bound of the normalization and plotted range. |
+| injectionMax | E max · EeV | 1000 | 0.1 … 1000 | Upper bound of the normalization and plotted range. |
+| astroSource | Object | m82 | M82 · Centaurus A · M87 · NGC 253 · Crab · J0534+2200 · Vela · J0835−4510 · Geminga · J0633+1746 · Hypothetical source | Published coordinates and distance, or a hypothetical object. |
+| customSourceRa | RA J2000 · ° | 125 | 0 … 360 | Right ascension of the hypothetical source. |
+| customSourceDec | Dec J2000 · ° | 45 | -90 … 90 | Declination of the hypothetical source. |
+| customSourceKpc | Distance · kpc | 1000 | 0.000001 … 500000 | Distance used when transferring the source to the flight. |
+| hillasField | Field B · μG | 100 | 0.000001 … 1000000000000000 | Characteristic field perpendicular to the orbit. |
+| hillasRadius | Region size R · kpc | 1 | 1e-16 … 1000 | Characteristic size of the acceleration zone. |
+| hillasCharge | Charge Z | 1 | 1 … 118 | Nuclear charge in elementary charges. |
+| hillasBeta | Process speed β = v/c | 0.1 | 0.0001 … 1 | Here β describes the accelerator, such as a shock. |
+| hillasEnergy | Test energy · EeV | 50 | 0.000001 … 1000 | Compare this energy with the confinement and acceleration scales. |
 | trace | Mode | basic | Basic · conditional · Boris · forward · Boris · backtrack | Basic targets Earth. Forward and back integrate a free initial-value problem. |
 | hostField | Source galaxy · μG | 0 | 0 … 20 | Basic RMS over the first 8 kpc or less. Zero disables it. |
 | bx | Bₓ · nG | 0 | -100 … 100 | Static field toward RA 0°, Dec 0°. |
