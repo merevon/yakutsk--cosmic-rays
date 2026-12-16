@@ -2,6 +2,7 @@
 import { writeFile } from 'node:fs/promises';
 import { schema } from '../src/observatory/controls.mjs';
 import '../src/observatory/journey.mjs';
+import '../src/observatory/sources.mjs';
 import '../src/observatory/field.mjs';
 import '../src/observatory/fit.mjs';
 import '../src/observatory/sky.mjs';
